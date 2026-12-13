@@ -94,6 +94,24 @@ export default function ArticleDetailModal({
   const [busyCommentId, setBusyCommentId] = useState<string | null>(null);
 
   useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (editingCommentId) {
+        setEditingCommentId(null);
+        setEditCommentText("");
+        return;
+      }
+      if (editingPost) {
+        setEditingPost(false);
+        return;
+      }
+      onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [editingCommentId, editingPost, onClose]);
+
+  useEffect(() => {
     let active = true;
     fetch(`/api/posts/${post.id}`)
       .then((r) => (r.ok ? r.json() : null))

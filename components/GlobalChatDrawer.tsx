@@ -17,12 +17,14 @@ import type { CurrentUser, GlobalChatMessage } from "@/lib/types";
 
 interface GlobalChatDrawerProps {
   currentUser: CurrentUser | null;
+  onSelectCampusById: (campusId: string) => void;
   onClose: () => void;
   onRequireAuth: () => void;
 }
 
 export default function GlobalChatDrawer({
   currentUser,
+  onSelectCampusById,
   onClose,
   onRequireAuth,
 }: GlobalChatDrawerProps) {
@@ -228,10 +230,15 @@ export default function GlobalChatDrawer({
                   <span className="text-[11px] font-semibold text-zinc-800 dark:text-zinc-200">
                     {msg.author.name}
                   </span>
-                  <span className="font-mono text-[9px] px-1.5 py-0.5 rounded bg-zinc-900/6 dark:bg-white/[0.06] text-zinc-600 dark:text-zinc-400">
+                  <button
+                    type="button"
+                    onClick={() => onSelectCampusById(msg.author.campus.id)}
+                    className="font-mono text-[9px] px-1.5 py-0.5 rounded bg-zinc-900/6 dark:bg-white/[0.06] hover:bg-[#7E0048]/15 dark:hover:bg-[#7E0048]/35 text-zinc-600 dark:text-zinc-400 hover:text-[#7E0048] dark:hover:text-[#ff85c0] transition-colors cursor-pointer"
+                    title={`Fly to ${msg.author.campus.name}`}
+                  >
                     {msg.author.campus.countryCode} ·{" "}
                     {msg.author.campus.shortName}
-                  </span>
+                  </button>
                   <span className="text-[10px] text-zinc-400 dark:text-zinc-500">
                     {formatRelativeTime(msg.createdAt)}
                   </span>

@@ -401,6 +401,16 @@ export default function NusaLokaApp({
             {globalChatOpen && (
               <GlobalChatDrawer
                 currentUser={currentUser}
+                onSelectCampusById={(campusId) => {
+                  const found = campuses.find((c) => c.id === campusId);
+                  if (!found) return;
+                  setSelectedCampusId(found.id);
+                  setDrawerOpen(true);
+                  if (window.innerWidth < 768) {
+                    setGlobalChatOpen(false);
+                    setLeftSidebarOpen(false);
+                  }
+                }}
                 onClose={() => setGlobalChatOpen(false)}
                 onRequireAuth={() => {
                   setPendingWriteAfterAuth(false);

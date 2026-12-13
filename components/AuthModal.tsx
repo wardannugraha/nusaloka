@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import {
   X,
@@ -72,6 +72,14 @@ export default function AuthModal({
   const [pickedCampus, setPickedCampus] = useState<NominatimCandidate | null>(
     null
   );
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
 
   const handleDemoLogin = async (demoEmail: string) => {
     setLoading(true);
