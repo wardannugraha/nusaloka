@@ -135,6 +135,10 @@ export default function NusaLokaApp({
   const handleSearchChange = (q: string) => {
     setSearchQuery(q);
     if (q.trim().length > 0 && !drawerOpen) {
+      if (window.innerWidth < 768) {
+        setLeftSidebarOpen(false);
+        setGlobalChatOpen(false);
+      }
       setDrawerOpen(true);
     }
   };
@@ -146,6 +150,10 @@ export default function NusaLokaApp({
       setDrawerOpen(false);
       setResetSignal((n) => n + 1);
     } else {
+      if (window.innerWidth < 768) {
+        setLeftSidebarOpen(false);
+        setGlobalChatOpen(false);
+      }
       setSelectedCampusId(campus.id);
       setDrawerOpen(true);
     }
@@ -161,6 +169,10 @@ export default function NusaLokaApp({
       setDrawerOpen(false);
       setResetSignal((n) => n + 1);
     } else {
+      if (window.innerWidth < 768) {
+        setLeftSidebarOpen(false);
+        setGlobalChatOpen(false);
+      }
       setSelectedCampusId(null);
       setDrawerOpen(true);
       setResetSignal((n) => n + 1);
@@ -263,7 +275,7 @@ export default function NusaLokaApp({
   };
 
   return (
-    <main className="relative w-screen h-screen overflow-hidden">
+    <main className="relative w-screen h-dvh overflow-hidden">
       {/* Cosmic Space & Cursor */}
       <SkyBackdrop theme={uiTheme} intenseRepulsion={introMode} />
       {uiTheme === "dark" && <CursorAura />}
@@ -316,21 +328,23 @@ export default function NusaLokaApp({
             campusCount={campuses.length}
             leftSidebarOpen={leftSidebarOpen}
             onToggleLeftSidebar={() => {
-              setLeftSidebarOpen((prev) => {
-                const next = !prev;
-                if (next) setGlobalChatOpen(false);
-                return next;
-              });
+              const next = !leftSidebarOpen;
+              setLeftSidebarOpen(next);
+              if (next) {
+                setGlobalChatOpen(false);
+                if (window.innerWidth < 768) setDrawerOpen(false);
+              }
             }}
             allStoriesActive={drawerOpen && !selectedCampusId}
             onToggleAllStories={handleToggleGlobalFeed}
             globalChatOpen={globalChatOpen}
             onToggleGlobalChat={() => {
-              setGlobalChatOpen((prev) => {
-                const next = !prev;
-                if (next) setLeftSidebarOpen(false);
-                return next;
-              });
+              const next = !globalChatOpen;
+              setGlobalChatOpen(next);
+              if (next) {
+                setLeftSidebarOpen(false);
+                if (window.innerWidth < 768) setDrawerOpen(false);
+              }
             }}
             uiTheme={uiTheme}
             onToggleTheme={toggleTheme}
@@ -353,9 +367,12 @@ export default function NusaLokaApp({
 
           {/* Subtle single-line hint when globe is wide open */}
           {!drawerOpen && !leftSidebarOpen && !globalChatOpen && (
-            <div className="fixed top-[74px] left-1/2 -translate-x-1/2 z-20 pointer-events-none">
-              <div className="px-4 py-1.5 rounded-full ios-glass text-[11px] font-medium text-zinc-700 dark:text-zinc-300 whitespace-nowrap">
-                Drag to spin Earth · Click a campus beacon to read & share
+            <div className="fixed top-[110px] md:top-[74px] left-1/2 -translate-x-1/2 z-20 pointer-events-none max-w-[calc(100vw-24px)]">
+              <div className="px-3.5 sm:px-4 py-1.5 rounded-full ios-glass text-[11px] font-medium text-zinc-700 dark:text-zinc-300 whitespace-nowrap">
+                <span className="sm:hidden">Drag Earth · Tap a campus beacon</span>
+                <span className="hidden sm:inline">
+                  Drag to spin Earth · Click a campus beacon to read &amp; share
+                </span>
               </div>
             </div>
           )}

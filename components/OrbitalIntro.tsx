@@ -34,7 +34,7 @@ export default function OrbitalIntro({
       animate={{ opacity: 1 }}
       exit={{ opacity: 0, y: -24, filter: "blur(8px)" }}
       transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-      className="fixed inset-0 z-20 flex flex-col items-center justify-start pt-6 sm:pt-9 pb-6 px-6 pointer-events-none"
+      className="fixed inset-0 z-20 flex flex-col items-center justify-start pt-4 sm:pt-9 pb-6 px-4 sm:px-6 pointer-events-none"
     >
       {/* Subtle Night cosmos scrim */}
       <div
@@ -71,7 +71,7 @@ export default function OrbitalIntro({
       </div>
 
       {/* Inverted-Triangle Composition: Monumental Title -> Narrower Subtitle -> Centered CTA */}
-      <div className="relative z-10 flex flex-col items-center text-center max-w-3xl mt-[7vh] sm:mt-[9vh]">
+      <div className="relative z-10 flex flex-col items-center text-center max-w-3xl mt-[8vh] sm:mt-[9vh]">
         <div className="pointer-events-auto">
           <HeadlineParticles
             firstPart="Nusa"
@@ -85,7 +85,7 @@ export default function OrbitalIntro({
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2, duration: 0.6 }}
-          className={`mt-3 text-sm sm:text-[15px] font-normal tracking-tight max-w-sm sm:max-w-md leading-relaxed transition-colors duration-500 ${
+          className={`mt-2.5 sm:mt-3 text-[13px] sm:text-[15px] font-normal tracking-tight max-w-xs sm:max-w-md leading-relaxed transition-colors duration-500 ${
             isDark
               ? "text-zinc-200 drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)]"
               : "text-slate-900 font-medium drop-shadow-[0_1px_12px_rgba(255,255,255,0.85)]"
@@ -100,12 +100,12 @@ export default function OrbitalIntro({
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.32, duration: 0.6 }}
-          className="mt-6 pointer-events-auto"
+          className="mt-5 sm:mt-6 pointer-events-auto"
         >
           <button
             type="button"
             onClick={onEnter}
-            className={`group relative inline-flex items-center gap-3 px-7 py-3.5 rounded-2xl ios-glass ios-glass-interactive text-sm font-semibold cursor-pointer ${
+            className={`group relative inline-flex items-center gap-2.5 sm:gap-3 px-5 py-3 sm:px-7 sm:py-3.5 rounded-2xl ios-glass ios-glass-interactive text-xs sm:text-sm font-semibold cursor-pointer ${
               isDark
                 ? "border-[#c9186e]/45 hover:border-[#ff85c0]/70 text-white shadow-[0_0_40px_-8px_rgba(126,0,72,0.75)]"
                 : "border-[#7E0048]/30 hover:border-[#7E0048]/60 text-zinc-900 shadow-[0_14px_34px_-8px_rgba(15,23,42,0.22)]"

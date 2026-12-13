@@ -550,7 +550,7 @@ export default function HeadlineParticles({
       initial={{ opacity: 0, scale: 0.94, filter: "blur(10px)" }}
       animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
       transition={{ duration: 0.85, ease: [0.16, 1, 0.3, 1] }}
-      className="relative inline-block select-none px-6 py-3"
+      className="relative inline-block select-none px-2 sm:px-6 py-2 sm:py-3"
     >
       {/* Breathing Nusa Putra crimson ambient glow behind the wordmark */}
       <div
@@ -565,7 +565,7 @@ export default function HeadlineParticles({
       />
       <h1
         ref={textRef}
-        className={`relative font-display text-6xl sm:text-8xl md:text-[7.25rem] lg:text-[8.25rem] font-extrabold tracking-[-0.03em] leading-none transition-all duration-500 ${
+        className={`relative font-display text-[3.5rem] sm:text-8xl md:text-[7.25rem] lg:text-[8.25rem] font-extrabold tracking-[-0.03em] leading-none transition-all duration-500 ${
           theme === "dark"
             ? "drop-shadow-[0_4px_24px_rgba(0,0,0,0.9)]"
             : "drop-shadow-[0_4px_18px_rgba(255,255,255,0.65)]"

@@ -143,13 +143,13 @@ export default function WritePostModal({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 bg-slate-900/40 dark:bg-black/75 backdrop-blur-md flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-slate-900/40 dark:bg-black/75 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-4"
     >
       <motion.div
         initial={{ opacity: 0, scale: 0.96, y: 12 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.96, y: 12 }}
-        className="w-full max-w-lg ios-glass rounded-2xl p-6 space-y-4 max-h-[92vh] overflow-y-auto nusa-scroll"
+        className="w-full max-w-lg ios-glass rounded-2xl p-4 sm:p-6 space-y-4 max-h-[94dvh] sm:max-h-[92vh] overflow-y-auto nusa-scroll"
       >
         <div className="flex items-start justify-between gap-3">
           <div>

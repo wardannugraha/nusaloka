@@ -370,7 +370,7 @@ export default function ArticleDetailModal({
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       onClick={onClose}
-      className="fixed inset-0 z-40 bg-slate-950/35 dark:bg-black/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-hidden"
+      className="fixed inset-0 z-40 bg-slate-950/35 dark:bg-black/65 backdrop-blur-sm flex items-center justify-center p-0 sm:p-6 overflow-hidden"
     >
       <motion.div
         initial={{ opacity: 0, scale: 0.97, y: 14 }}
@@ -378,12 +378,12 @@ export default function ArticleDetailModal({
         exit={{ opacity: 0, scale: 0.97, y: 12 }}
         transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
         onClick={(e) => e.stopPropagation()}
-        className={`w-full max-h-[88vh] ios-glass rounded-3xl overflow-hidden flex flex-col transition-[max-width] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+        className={`w-full h-dvh sm:h-auto sm:max-h-[88dvh] ios-glass rounded-none sm:rounded-3xl overflow-hidden flex flex-col transition-[max-width] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
           aiPanelOpen ? "max-w-5xl" : "max-w-2xl"
         }`}
       >
         {/* Clean Window Header (Strictly Author Origin + Close) */}
-        <div className="px-5 sm:px-6 py-3.5 border-b border-zinc-900/10 dark:border-white/10 flex items-center justify-between gap-3 shrink-0">
+        <div className="px-4 sm:px-6 py-3 sm:py-3.5 border-b border-zinc-900/10 dark:border-white/10 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-9 h-9 rounded-xl bg-[#7E0048]/15 dark:bg-[#7E0048]/35 border border-[#7E0048]/30 flex items-center justify-center text-xs font-bold text-[#7E0048] dark:text-pink-100 shrink-0">
               {getInitials(post.author.name)}
@@ -423,7 +423,7 @@ export default function ArticleDetailModal({
         {/* Body Area: Focused Main Article + Smoothly Sliding AI Sidebar */}
         <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
           {/* MAIN ARTICLE COLUMN */}
-          <div className="flex-1 min-w-0 overflow-y-auto nusa-scroll p-5 sm:p-7 space-y-6">
+          <div className="flex-1 min-w-0 min-h-0 overflow-y-auto nusa-scroll p-4 sm:p-7 space-y-5 sm:space-y-6">
             <article className="space-y-4">
               {/* Article Action Toolbar: Category + Like + Ask Gemini AI */}
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -797,17 +797,17 @@ export default function ArticleDetailModal({
             </section>
           </div>
 
-          {/* RIGHT SIDEBAR: ZERO-GLITCH ANIMATED GEMINI AI AGENT PANEL */}
+          {/* RIGHT SIDEBAR: RESPONSIVE ANIMATED AI AGENT PANEL */}
           <AnimatePresence initial={false}>
             {aiPanelOpen && (
               <motion.aside
-                initial={{ opacity: 0, width: 0 }}
-                animate={{ opacity: 1, width: "auto" }}
-                exit={{ opacity: 0, width: 0 }}
-                transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-                className="shrink-0 overflow-hidden border-t lg:border-t-0 lg:border-l border-zinc-900/10 dark:border-white/10 bg-zinc-900/[0.03] dark:bg-white/[0.02]"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                className="shrink-0 w-full lg:w-[390px] max-h-[46dvh] lg:max-h-full overflow-y-auto nusa-scroll border-t lg:border-t-0 lg:border-l border-zinc-900/10 dark:border-white/10 bg-zinc-900/[0.03] dark:bg-white/[0.02]"
               >
-                <div className="w-full lg:w-[390px] h-full max-h-[42vh] lg:max-h-full overflow-y-auto nusa-scroll p-5 space-y-4">
+                <div className="p-4 sm:p-5 space-y-4">
                   {/* AI Agent Header */}
                   <div className="flex items-center justify-between gap-2 pb-3 border-b border-zinc-900/10 dark:border-white/10">
                     <div className="flex items-center gap-2">
@@ -830,18 +830,28 @@ export default function ArticleDetailModal({
                       </div>
                     </div>
 
-                    <select
-                      aria-label="Target language"
-                      value={targetLang}
-                      onChange={(e) => handleLanguageChange(e.target.value)}
-                      className="px-2.5 py-1 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-900/15 dark:border-white/15 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#7E0048] cursor-pointer"
-                    >
-                      {SUPPORTED_LANGUAGES.map((l) => (
-                        <option key={l.code} value={l.name}>
-                          {l.code} · {l.name}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="flex items-center gap-1.5">
+                      <select
+                        aria-label="Target language"
+                        value={targetLang}
+                        onChange={(e) => handleLanguageChange(e.target.value)}
+                        className="px-2.5 py-1 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-900/15 dark:border-white/15 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#7E0048] cursor-pointer"
+                      >
+                        {SUPPORTED_LANGUAGES.map((l) => (
+                          <option key={l.code} value={l.name}>
+                            {l.code} · {l.name}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() => setAiPanelOpen(false)}
+                        className="lg:hidden p-1.5 rounded-lg bg-zinc-900/5 dark:bg-white/[0.06] text-zinc-500 dark:text-zinc-400 cursor-pointer"
+                        aria-label="Close AI panel"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
 
                   {aiLoading ? (

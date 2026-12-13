@@ -98,19 +98,32 @@ function buildCampusArcsGeoJson(
 }
 
 function getSafeIntroPadding() {
+  const isMobile = window.innerWidth < 640;
   return {
-    top: Math.round(Math.min(window.innerHeight * 0.56, 520)),
+    top: Math.round(Math.min(window.innerHeight * (isMobile ? 0.42 : 0.56), 520)),
     bottom: 0,
     left: 0,
     right: 0,
   };
 }
 
+function getIntroZoom() {
+  return window.innerWidth < 640 ? 2.42 : 2.15;
+}
+
 function getActivePadding(leftOpen: boolean, rightOpen: boolean) {
   const isWide = window.innerWidth >= 1024;
   const isSm = window.innerWidth >= 640;
+  if (!isSm && rightOpen) {
+    return {
+      top: 108,
+      bottom: Math.round(window.innerHeight * 0.62),
+      left: 0,
+      right: 0,
+    };
+  }
   return {
-    top: 64,
+    top: isSm ? 64 : 108,
     bottom: 16,
     left: leftOpen && isWide ? 332 : 0,
     right: rightOpen && isSm ? 432 : 0,
@@ -118,6 +131,9 @@ function getActivePadding(leftOpen: boolean, rightOpen: boolean) {
 }
 
 function getWideZoom(leftOpen: boolean, rightOpen: boolean) {
+  if (window.innerWidth < 640) {
+    return 1.32;
+  }
   const isWide = window.innerWidth >= 1024;
   if (isWide && leftOpen && rightOpen) {
     return window.innerWidth >= 1440 ? 1.68 : 1.52;
@@ -162,7 +178,7 @@ export default function GlobeExplorer({
       container: containerRef.current,
       style: SATELLITE_STYLE,
       center: [106.8726, 8],
-      zoom: introMode ? 2.15 : 1.95,
+      zoom: introMode ? getIntroZoom() : getWideZoom(leftSidebarOpen, drawerOpen),
       pitch: introMode ? 12 : 14,
       maxZoom: 18,
       minZoom: 0.9,
@@ -350,7 +366,7 @@ export default function GlobeExplorer({
         animatingUntilRef.current = performance.now() + 1350;
         map.easeTo({
           center: [106.8726, 8],
-          zoom: 2.15,
+          zoom: getIntroZoom(),
           pitch: 12,
           bearing: 0,
           padding: getSafeIntroPadding(),
@@ -425,7 +441,7 @@ export default function GlobeExplorer({
       const el = document.createElement("button");
       el.type = "button";
       el.className =
-        "group relative flex items-center justify-center focus:outline-none cursor-pointer";
+        "group relative flex items-center justify-center p-2 -m-2 focus:outline-none cursor-pointer";
       el.setAttribute("aria-label", `Open ${campus.name}`);
 
       const ringColor = isOrigin
@@ -442,10 +458,10 @@ export default function GlobeExplorer({
       el.innerHTML = `
         <span class="absolute w-7 h-7 rounded-full ${ringColor} campus-beacon-ring"></span>
         <span class="relative w-3.5 h-3.5 rounded-full border border-white/85 ${coreColor} transition-transform duration-200 group-hover:scale-125"></span>
-        <span class="pointer-events-none absolute bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap px-2.5 py-1 rounded-lg ios-glass text-[11px] font-medium text-zinc-900 dark:text-zinc-100 opacity-95 group-hover:opacity-100 group-hover:-translate-y-0.5 transition-all flex items-center gap-1.5">
-          <span class="font-mono text-[9px] px-1 py-0.5 rounded bg-zinc-900/10 dark:bg-white/10 text-zinc-700 dark:text-zinc-300">${campus.countryCode}</span>
+        <span class="pointer-events-none absolute bottom-7 sm:bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap px-1.5 py-0.5 sm:px-2.5 sm:py-1 rounded-lg ios-glass text-[10px] sm:text-[11px] font-medium text-zinc-900 dark:text-zinc-100 opacity-95 group-hover:opacity-100 group-hover:-translate-y-0.5 transition-all flex items-center gap-1 sm:gap-1.5">
+          <span class="font-mono text-[8px] sm:text-[9px] px-1 py-0.5 rounded bg-zinc-900/10 dark:bg-white/10 text-zinc-700 dark:text-zinc-300">${campus.countryCode}</span>
           <span>${campus.shortName}</span>
-          <span class="text-zinc-500 dark:text-zinc-400 font-mono text-[10px]">${campus.postCount}</span>
+          <span class="text-zinc-500 dark:text-zinc-400 font-mono text-[9px] sm:text-[10px]">${campus.postCount}</span>
         </span>
       `;
 

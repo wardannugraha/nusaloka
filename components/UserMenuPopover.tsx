@@ -30,13 +30,17 @@ export default function UserMenuPopover({
 
   useEffect(() => {
     if (!open) return;
-    const handleOutside = (e: MouseEvent) => {
+    const handleOutside = (e: MouseEvent | TouchEvent) => {
       if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
         setOpen(false);
       }
     };
     window.addEventListener("mousedown", handleOutside);
-    return () => window.removeEventListener("mousedown", handleOutside);
+    window.addEventListener("touchstart", handleOutside, { passive: true });
+    return () => {
+      window.removeEventListener("mousedown", handleOutside);
+      window.removeEventListener("touchstart", handleOutside);
+    };
   }, [open]);
 
   return (
@@ -82,7 +86,7 @@ export default function UserMenuPopover({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 6, scale: 0.96 }}
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="absolute right-0 mt-2 w-72 ios-glass-popover rounded-2xl p-4 space-y-3 z-[60] text-left"
+            className="absolute right-0 mt-2 w-[min(18rem,calc(100vw-24px))] ios-glass-popover rounded-2xl p-4 space-y-3 z-[60] text-left"
           >
             {/* User Header */}
             <div className="flex items-center gap-3 pb-3 border-b border-zinc-900/10 dark:border-white/10">

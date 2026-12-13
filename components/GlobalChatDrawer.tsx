@@ -170,7 +170,7 @@ export default function GlobalChatDrawer({
       animate={{ x: 0, opacity: 1 }}
       exit={{ x: -28, opacity: 0 }}
       transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-      className="fixed top-[74px] bottom-3 left-3 z-30 w-[calc(100vw-24px)] sm:w-[370px] ios-glass rounded-2xl flex flex-col overflow-hidden"
+      className="fixed top-[110px] md:top-[74px] bottom-13 sm:bottom-4 left-2.5 right-2.5 sm:left-3 sm:right-auto z-30 sm:w-[370px] ios-glass rounded-2xl flex flex-col overflow-hidden"
     >
       {/* Header */}
       <div className="px-4 py-3 border-b border-zinc-900/10 dark:border-white/10 flex items-center justify-between gap-2">

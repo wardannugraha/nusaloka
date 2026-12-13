@@ -109,10 +109,11 @@ export default function SkyBackdrop({
       const orbitCx = width * 0.5;
       const orbitCy = height * 1.18;
       const maxOrbitR = Math.hypot(width, height) * 1.25;
-      // Rich, lush starfield (~1,200-1,600 stars simultaneously visible onscreen)
+      // Scale star budget to screen area so mobile stays silky 60fps with the same visual density
+      const minStars = width < 640 ? 1800 : 3600;
       const starCount = Math.min(
         5200,
-        Math.max(3600, Math.floor((width * height) / 380))
+        Math.max(minStars, Math.floor((width * height) / 380))
       );
       for (let i = 0; i < starCount; i++) {
         const orbitRadius = Math.sqrt(Math.random()) * maxOrbitR;

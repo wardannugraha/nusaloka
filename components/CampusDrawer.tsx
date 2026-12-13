@@ -112,7 +112,7 @@ export default function CampusDrawer({
       exit={{ opacity: 0, x: 36 }}
       transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
       aria-label="Campus Stories Drawer"
-      className="fixed right-3 top-[74px] bottom-14 z-25 w-[calc(100%-24px)] sm:w-[400px] md:w-[420px] flex flex-col ios-glass rounded-2xl overflow-hidden"
+      className="fixed inset-x-2.5 bottom-13 h-[56dvh] sm:inset-x-auto sm:right-3 sm:top-[110px] md:top-[74px] sm:bottom-14 sm:h-auto z-25 sm:w-[400px] md:w-[420px] flex flex-col ios-glass rounded-2xl overflow-hidden"
     >
       {/* Header */}
       <div className="px-4 py-3.5 border-b border-zinc-900/10 dark:border-white/10 flex items-start justify-between gap-3 shrink-0">

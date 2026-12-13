@@ -17,7 +17,7 @@ export default function AboutPopover() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 8, scale: 0.96 }}
             transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-            className="w-[310px] sm:w-[340px] ios-glass-popover rounded-2xl p-4.5 space-y-3 text-left"
+            className="w-[min(310px,calc(100vw-24px))] sm:w-[340px] ios-glass-popover rounded-2xl p-4 sm:p-4.5 space-y-3 text-left"
           >
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2">

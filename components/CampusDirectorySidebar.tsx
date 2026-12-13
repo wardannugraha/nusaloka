@@ -63,7 +63,7 @@ export default function CampusDirectorySidebar({
       exit={{ opacity: 0, x: -36 }}
       transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
       aria-label="Campus Directory Sidebar"
-      className="fixed left-3 top-[74px] bottom-4 z-25 w-[calc(100%-24px)] sm:w-[320px] flex flex-col ios-glass rounded-2xl overflow-hidden"
+      className="fixed left-2.5 right-2.5 sm:left-3 sm:right-auto top-[110px] md:top-[74px] bottom-13 sm:bottom-4 z-25 sm:w-[320px] flex flex-col ios-glass rounded-2xl overflow-hidden"
     >
       {/* Header */}
       <div className="px-4 py-3.5 border-b border-zinc-900/10 dark:border-white/10 flex items-center justify-between gap-2 shrink-0">
