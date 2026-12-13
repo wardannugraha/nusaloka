@@ -39,10 +39,23 @@ export default function AboutPopover() {
             <p className="text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed">
               NusaLoka is an interactive 3D spatial communication platform
               connecting university students across languages and campus
-              cultures. Explore student stories anchored to real campus
-              coordinates, unfold articles in a 3D Spatial View, and bridge
-              cultural nuance with AI-assisted language decoding.
+              cultures. Explore multilingual dispatches anchored to real
+              university coordinates, join the live Global Student Lounge, and
+              bridge cultural nuance with on-demand AI decoding.
             </p>
+
+            <div className="flex flex-wrap gap-1.5">
+              {["3D Earth", "16+ Campuses", "Global Lounge", "AI Decoder"].map(
+                (tag) => (
+                  <span
+                    key={tag}
+                    className="font-mono text-[10px] px-2 py-0.5 rounded-md bg-zinc-900/5 dark:bg-white/[0.06] border border-zinc-900/8 dark:border-white/10 text-zinc-600 dark:text-zinc-300"
+                  >
+                    {tag}
+                  </span>
+                )
+              )}
+            </div>
 
             <div className="p-3 rounded-xl bg-zinc-900/5 dark:bg-white/[0.05] border border-zinc-900/10 dark:border-white/10 space-y-1.5">
               <div className="flex items-center gap-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">
