@@ -7,7 +7,7 @@ export async function POST(req: Request) {
     const user = await getCurrentUser();
     if (!user) {
       return NextResponse.json(
-        { error: "Sign in to decode campus photos with Gemini Vision." },
+        { error: "Sign in to decode campus photos with AI Vision." },
         { status: 401 }
       );
     }

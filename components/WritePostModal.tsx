@@ -93,7 +93,7 @@ export default function WritePostModal({
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "Gemini Vision could not read the image.");
+        setError(data.error || "AI Vision could not read the image.");
         return;
       }
       if (data.suggestedTitle && !title.trim()) setTitle(data.suggestedTitle);
@@ -281,7 +281,7 @@ export default function WritePostModal({
                     <span>
                       {visionLoading
                         ? "Reading photo..."
-                        : "Draft Story with Gemini Vision"}
+                        : "Draft Story with AI"}
                     </span>
                   </button>
                   <button

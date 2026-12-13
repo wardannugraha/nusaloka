@@ -42,7 +42,7 @@ export async function POST(
       return NextResponse.json(
         {
           error:
-            "Sign in (or use a Quick Demo account) to run a live Gemini Language Hack on uncached posts.",
+            "Sign in (or use a Quick Demo account) to run a live AI Language Hack on uncached posts.",
           code: "AUTH_REQUIRED",
         },
         { status: 401 }
@@ -114,7 +114,7 @@ export async function POST(
     console.error("Hack language failed:", err);
     return NextResponse.json(
       {
-        error: "Unable to decode with Gemini right now.",
+        error: "Unable to decode with AI right now.",
         code: "UPSTREAM_ERROR",
       },
       { status: 503 }

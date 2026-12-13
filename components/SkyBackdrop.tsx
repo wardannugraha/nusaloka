@@ -108,17 +108,16 @@ export default function SkyBackdrop({
       stars.length = 0;
       const orbitCx = width * 0.5;
       const orbitCy = height * 1.18;
-      const maxOrbitR = Math.hypot(width, height) * 1.28;
-      // Distribute generously across full rotating disc so ~450-650 stars stay visible onscreen
+      const maxOrbitR = Math.hypot(width, height) * 1.25;
+      // Rich, lush starfield (~1,200-1,600 stars simultaneously visible onscreen)
       const starCount = Math.min(
-        2200,
-        Math.max(1300, Math.floor((width * height) / 950))
+        5200,
+        Math.max(3600, Math.floor((width * height) / 380))
       );
       for (let i = 0; i < starCount; i++) {
-        // Uniform area distribution across full rotating sky disc
         const orbitRadius = Math.sqrt(Math.random()) * maxOrbitR;
         const angle = Math.random() * Math.PI * 2;
-        const depth = 0.65 + Math.random() * 0.7;
+        const depth = 0.6 + Math.random() * 0.75;
         const x = orbitCx + Math.cos(angle) * orbitRadius;
         const y = orbitCy + Math.sin(angle) * orbitRadius;
         const pick = Math.random();
@@ -126,30 +125,30 @@ export default function SkyBackdrop({
         stars.push({
           angle,
           orbitRadius,
-          orbitSpeed: 0.012 + depth * 0.016,
+          orbitSpeed: 0.011 + depth * 0.015,
           x,
           y,
           vx: 0,
           vy: 0,
           depth,
           radius:
-            tier > 0.96
-              ? 1.9 + Math.random() * 0.7
-              : tier > 0.78
-                ? 1.15 + Math.random() * 0.55
-                : 0.5 + Math.random() * 0.6,
+            tier > 0.965
+              ? 1.9 + Math.random() * 0.75
+              : tier > 0.72
+                ? 1.1 + Math.random() * 0.55
+                : 0.55 + Math.random() * 0.55,
           alpha:
-            tier > 0.96
-              ? 0.8 + Math.random() * 0.2
-              : 0.35 + Math.random() * 0.6,
+            tier > 0.965
+              ? 0.85 + Math.random() * 0.15
+              : 0.42 + Math.random() * 0.56,
           twinklePhase: Math.random() * Math.PI * 2,
-          twinkleSpeed: 0.7 + Math.random() * 2.1,
+          twinkleSpeed: 0.7 + Math.random() * 2.2,
           hue:
-            pick > 0.9
+            pick > 0.88
               ? "crimson"
-              : pick > 0.74
+              : pick > 0.7
                 ? "violet"
-                : pick > 0.55
+                : pick > 0.48
                   ? "blue"
                   : "white",
         });
@@ -314,14 +313,16 @@ export default function SkyBackdrop({
           if (mouse.active) {
             const dx = s.x + shiftX - mouse.x;
             const dy = s.y - mouse.y;
-            const distSq = dx * dx + dy * dy;
-            if (distSq < pushRadius * pushRadius && distSq > 1) {
-              const dist = Math.sqrt(distSq);
-              const falloff = 1 - dist / pushRadius;
-              const nx = dx / dist;
-              const ny = dy / dist;
-              s.vx += (nx * pushForce - ny * pushForce * 0.35) * falloff;
-              s.vy += (ny * pushForce + nx * pushForce * 0.35) * falloff;
+            if (Math.abs(dx) < pushRadius && Math.abs(dy) < pushRadius) {
+              const distSq = dx * dx + dy * dy;
+              if (distSq < pushRadius * pushRadius && distSq > 1) {
+                const dist = Math.sqrt(distSq);
+                const falloff = 1 - dist / pushRadius;
+                const nx = dx / dist;
+                const ny = dy / dist;
+                s.vx += (nx * pushForce - ny * pushForce * 0.35) * falloff;
+                s.vy += (ny * pushForce + nx * pushForce * 0.35) * falloff;
+              }
             }
           }
 
@@ -340,15 +341,6 @@ export default function SkyBackdrop({
           const a = s.alpha * twinkle * nightVisibility;
           if (a <= 0.01) continue;
 
-          if (s.radius > 1.8) {
-            ctx.fillStyle = `rgba(255, 255, 255, ${a * 0.22})`;
-            ctx.beginPath();
-            ctx.arc(drawX, s.y, s.radius * 2.4, 0, Math.PI * 2);
-            ctx.fill();
-          }
-
-          ctx.beginPath();
-          ctx.arc(drawX, s.y, s.radius, 0, Math.PI * 2);
           if (s.hue === "crimson") {
             ctx.fillStyle = `rgba(244, 114, 182, ${a})`;
           } else if (s.hue === "violet") {
@@ -358,7 +350,23 @@ export default function SkyBackdrop({
           } else {
             ctx.fillStyle = `rgba(250, 250, 255, ${a})`;
           }
-          ctx.fill();
+
+          if (s.radius < 1.15) {
+            const d = s.radius * 1.65;
+            ctx.fillRect(drawX, s.y, d, d);
+          } else {
+            if (s.radius > 1.85) {
+              ctx.save();
+              ctx.fillStyle = `rgba(255, 255, 255, ${a * 0.2})`;
+              ctx.beginPath();
+              ctx.arc(drawX, s.y, s.radius * 2.5, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.restore();
+            }
+            ctx.beginPath();
+            ctx.arc(drawX, s.y, s.radius, 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
       }
 

@@ -8,7 +8,6 @@ import {
   Heart,
   MessageSquare,
   Sparkles,
-  BookOpen,
   ChevronRight,
   Loader2,
   Globe,
@@ -53,21 +52,35 @@ export default function CampusDrawer({
 }: CampusDrawerProps) {
   const [briefLoading, setBriefLoading] = useState(false);
   const [briefError, setBriefError] = useState<string | null>(null);
-  const [showBrief, setShowBrief] = useState(false);
+  // Keyed by campus ID so switching universities always starts collapsed cleanly
+  const [briefOpenForCampusId, setBriefOpenForCampusId] = useState<
+    string | null
+  >(null);
+
+  const showBrief = Boolean(campus && briefOpenForCampusId === campus.id);
 
   const handleFetchBrief = async () => {
     if (!campus) return;
+
+    if (showBrief) {
+      setBriefOpenForCampusId(null);
+      return;
+    }
+
+    setBriefOpenForCampusId(campus.id);
+    setBriefError(null);
+
     if (
       campus.aiBriefJson &&
       campus.aiBriefPostCount === campus.postCount
     ) {
-      setShowBrief((prev) => !prev);
+      setBriefLoading(true);
+      await new Promise((r) => setTimeout(r, 480));
+      setBriefLoading(false);
       return;
     }
 
-    setShowBrief(true);
     setBriefLoading(true);
-    setBriefError(null);
     try {
       const res = await fetch(`/api/campuses/${campus.id}/brief`, {
         method: "POST",
@@ -75,7 +88,7 @@ export default function CampusDrawer({
       const data = await res.json();
       if (res.status === 401) {
         onRequireAuth();
-        setShowBrief(false);
+        setBriefOpenForCampusId(null);
         return;
       }
       if (!res.ok) {
@@ -102,7 +115,7 @@ export default function CampusDrawer({
       className="fixed right-3 top-[74px] bottom-14 z-25 w-[calc(100%-24px)] sm:w-[400px] md:w-[420px] flex flex-col ios-glass rounded-2xl overflow-hidden"
     >
       {/* Header */}
-      <div className="px-4 py-3.5 border-b border-zinc-900/10 dark:border-white/10 flex items-start justify-between gap-3">
+      <div className="px-4 py-3.5 border-b border-zinc-900/10 dark:border-white/10 flex items-start justify-between gap-3 shrink-0">
         {campus ? (
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
@@ -159,8 +172,8 @@ export default function CampusDrawer({
         </button>
       </div>
 
-      {/* Category Filter Pills (cleanly inside Drawer where stories live) */}
-      <div className="px-4 py-2 border-b border-zinc-900/10 dark:border-white/10 flex items-center gap-1 overflow-x-auto nusa-scroll">
+      {/* Category Filter Pills */}
+      <div className="px-4 py-2 border-b border-zinc-900/10 dark:border-white/10 flex items-center gap-1 overflow-x-auto nusa-scroll shrink-0">
         {POST_CATEGORIES.map((cat) => {
           const active = selectedCategory === cat;
           return (
@@ -180,86 +193,84 @@ export default function CampusDrawer({
         })}
       </div>
 
-      {/* Campus Cultural Brief Trigger & Collapsible Summary */}
-      {campus && (
-        <div className="px-4 py-2.5 border-b border-zinc-900/10 dark:border-white/10 bg-zinc-900/[0.02] dark:bg-white/[0.02]">
-          <button
-            type="button"
-            onClick={handleFetchBrief}
-            disabled={briefLoading}
-            className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl ios-glass-subtle hover:border-[#7E0048]/40 dark:hover:border-[#ff85c0]/40 text-xs font-medium text-zinc-800 dark:text-zinc-200 transition-colors cursor-pointer"
-          >
-            <span className="flex items-center gap-2">
-              {briefLoading ? (
-                <Loader2 className="w-3.5 h-3.5 text-[#7E0048] dark:text-[#ff85c0] animate-spin" />
-              ) : (
-                <BookOpen className="w-3.5 h-3.5 text-[#7E0048] dark:text-[#ff85c0]" />
-              )}
-              <span>
-                {campus.aiBriefJson &&
-                campus.aiBriefPostCount === campus.postCount
-                  ? "Campus Cultural Brief (Ready)"
-                  : "Synthesize Campus Brief (Gemini)"}
-              </span>
-            </span>
-            <ChevronRight
-              className={`w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400 transition-transform ${
-                showBrief ? "rotate-90" : ""
-              }`}
-            />
-          </button>
-
-          <AnimatePresence>
-            {showBrief && (
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: "auto" }}
-                exit={{ opacity: 0, height: 0 }}
-                className="overflow-hidden"
-              >
-                <div className="mt-2.5 p-3 rounded-xl bg-zinc-900/5 dark:bg-white/[0.04] border border-zinc-900/10 dark:border-white/10 text-xs space-y-2">
-                  {briefError ? (
-                    <p className="text-amber-700 dark:text-amber-300/90 text-[11px]">
-                      {briefError}
-                    </p>
-                  ) : campus.aiBriefJson ? (
-                    <>
-                      <p className="font-semibold text-[#7E0048] dark:text-pink-200 leading-snug">
-                        {campus.aiBriefJson.vibeHeadline}
-                      </p>
-                      <p className="text-zinc-700 dark:text-zinc-300 text-[11px] leading-relaxed">
-                        {campus.aiBriefJson.summary}
-                      </p>
-                      {campus.aiBriefJson.exchangeTips?.length > 0 && (
-                        <ul className="space-y-1 pt-1 border-t border-zinc-900/10 dark:border-white/10">
-                          {campus.aiBriefJson.exchangeTips.map((tip, i) => (
-                            <li
-                              key={i}
-                              className="text-[11px] text-zinc-600 dark:text-zinc-400 flex items-start gap-1.5"
-                            >
-                              <span className="font-mono text-[#7E0048] dark:text-[#ff85c0]">
-                                0{i + 1}
-                              </span>
-                              <span>{tip}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </>
-                  ) : (
-                    <p className="text-zinc-500 dark:text-zinc-400 text-[11px]">
-                      Synthesizing campus insights...
-                    </p>
-                  )}
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-      )}
-
-      {/* Stories Feed */}
+      {/* Scrollable Body: Campus Brief + Stories Feed scroll smoothly together! */}
       <div className="flex-1 overflow-y-auto nusa-scroll p-3.5 space-y-3">
+        {campus && (
+          <div className="rounded-xl bg-zinc-900/[0.03] dark:bg-white/[0.03] border border-zinc-900/10 dark:border-white/10 p-2.5">
+            <button
+              type="button"
+              onClick={handleFetchBrief}
+              disabled={briefLoading}
+              className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg ios-glass-subtle hover:border-[#7E0048]/40 dark:hover:border-[#ff85c0]/40 text-xs font-medium text-zinc-800 dark:text-zinc-200 transition-colors cursor-pointer"
+            >
+              <span className="flex items-center gap-2">
+                {briefLoading ? (
+                  <Loader2 className="w-3.5 h-3.5 text-[#7E0048] dark:text-[#ff85c0] animate-spin" />
+                ) : (
+                  <Sparkles className="w-3.5 h-3.5 text-[#7E0048] dark:text-[#ff85c0]" />
+                )}
+                <span>
+                  {briefLoading
+                    ? "Generating brief..."
+                    : "Campus Cultural Brief"}
+                </span>
+              </span>
+              <ChevronRight
+                className={`w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400 transition-transform ${
+                  showBrief ? "rotate-90" : ""
+                }`}
+              />
+            </button>
+
+            <AnimatePresence>
+              {showBrief && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: "auto" }}
+                  exit={{ opacity: 0, height: 0 }}
+                  className="overflow-hidden"
+                >
+                  <div className="mt-2.5 p-3 rounded-xl bg-zinc-900/5 dark:bg-white/[0.04] border border-zinc-900/10 dark:border-white/10 text-xs space-y-2">
+                    {briefLoading ? (
+                      <p className="text-zinc-500 dark:text-zinc-400 text-[11px]">
+                        Reading student dispatches from {campus.shortName}...
+                      </p>
+                    ) : briefError ? (
+                      <p className="text-amber-700 dark:text-amber-300/90 text-[11px]">
+                        {briefError}
+                      </p>
+                    ) : campus.aiBriefJson ? (
+                      <>
+                        <p className="font-semibold text-[#7E0048] dark:text-pink-200 leading-snug">
+                          {campus.aiBriefJson.vibeHeadline}
+                        </p>
+                        <p className="text-zinc-700 dark:text-zinc-300 text-[11px] leading-relaxed">
+                          {campus.aiBriefJson.summary}
+                        </p>
+                        {campus.aiBriefJson.exchangeTips?.length > 0 && (
+                          <ul className="space-y-1 pt-1 border-t border-zinc-900/10 dark:border-white/10">
+                            {campus.aiBriefJson.exchangeTips.map((tip, i) => (
+                              <li
+                                key={i}
+                                className="text-[11px] text-zinc-600 dark:text-zinc-400 flex items-start gap-1.5"
+                              >
+                                <span className="font-mono text-[#7E0048] dark:text-[#ff85c0]">
+                                  0{i + 1}
+                                </span>
+                                <span>{tip}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </>
+                    ) : null}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        )}
+
         {loading ? (
           <div className="space-y-3">
             {[1, 2, 3].map((n) => (
@@ -300,10 +311,10 @@ export default function CampusDrawer({
                   {hasCache && (
                     <span
                       className="inline-flex items-center gap-1 text-[10px] font-mono text-sky-700 dark:text-sky-300"
-                      title="Language Hack cached in Neon"
+                      title="Language Hack ready"
                     >
                       <Sparkles className="w-3 h-3" />
-                      <span>Decoded</span>
+                      <span>AI Ready</span>
                     </span>
                   )}
                 </div>

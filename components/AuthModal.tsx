@@ -31,8 +31,8 @@ interface NominatimCandidate {
 
 const DEMO_PERSONAS = [
   {
-    email: "nusa@nusaloka.edu",
-    name: "Wardan Nugraha",
+    email: "amina.isa@nusaloka.edu",
+    name: "Amina Al-Farsi",
     campus: "Universitas Nusa Putra",
     code: "ID",
   },
@@ -186,7 +186,7 @@ export default function AuthModal({
             </h2>
             <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-0.5">
               Sign in to publish stories, comment across borders, or run live
-              Gemini Language Hacks.
+              AI Language Hacks.
             </p>
           </div>
           <button

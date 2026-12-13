@@ -92,7 +92,7 @@ export default function OrbitalIntro({
           }`}
         >
           Global campus voices on one living Earth. Share stories natively and
-          decode campus culture with Gemini AI.
+          decode campus culture with AI.
         </motion.p>
 
         {/* Inverted Pyramid Apex: Primary CTA centered near mid-screen */}
