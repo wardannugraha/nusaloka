@@ -1,61 +1,62 @@
 # NusaLoka
 
 **Global Campus Voices on One Living Earth.**  
-*Crafted at Universitas Nusa Putra for MLH x ISA Hack Day*
+**Live Demo:** [nusaloka.wardannugraha.web.id](https://nusaloka.wardannugraha.web.id)  
+**Created by:** [Wardan Nugraha Ahmad](https://wardannugraha.web.id)
 
-NusaLoka is an AI-powered spatial student communication platform connecting university students across campuses, languages, and regions on an interactive 3D Earth. Students share dispatches from their local campus in their native language, explore peers worldwide through satellite-to-campus fly-to navigation, unfold stories in a **3D Spatial Exploded View**, and decode cross-cultural campus slang using **Google Gemini API**.
+NusaLoka is an AI-powered spatial student communication platform connecting university students across campuses, languages, and continents on an interactive 3D Earth. Students share stories directly from real university coordinates in their native language, connect through a live cross-campus chat lounge, and decode local campus slang and cultural context on demand using the **Google Gemini API**.
 
 ---
 
-## Key Features
+## Core Experience
 
-- **Orbital Intro & Interactive Cosmos:** Distant 3D Earth horizon paired with a cursor-repelling starfield and interactive headline particle dispersion (`HeadlineParticles` + `StarfieldCanvas`), transitioning smoothly into the explorer without page reloads.
-- **3D Interactive Campus Globe (`MapLibre GL JS` v5 Globe Projection):** Spin Earth from space, toggle between **Satellite**, **Dark Cosmos**, and **Light** basemaps, view great-circle connection arcs radiating from Universitas Nusa Putra, and fly directly down to university coordinates.
-- **iOS Liquid Glass Campus Drawer:** Filter global or campus-specific stories by topic (`Tech`, `Law`, `Culture`, `Campus Life`) or search across universities and cities.
-- **3D Spatial Exploded View:** Every story unfolds into 4 hardware-accelerated `.ios-glass` layers (`Origin & Geo-Stamp`, `Original Dispatch`, `Language Hack Lens`, and `Cross-Campus Thread`) with a toggleable flat reader mode.
-- **Live University Pinning:** Students from unlisted universities can automatically geocode and pin their campus onto the 3D Earth via OpenStreetMap Nominatim during registration.
-- **Resilient Neon-First Caching:** All AI translations, cultural notes, and campus briefs are persisted in **Neon PostgreSQL**, ensuring instant repeat loads and zero dependency on live API availability for core platform functionality.
+- **Orbital Intro & Night/Day Sky Transitions:** Opens with a rising planetary horizon, a cursor-reactive rotating starfield (`SkyBackdrop`), and an interactive particle dispersion wordmark (`HeadlineParticles`). Switch smoothly between **Night Cosmos** and **Day Sky** with volumetric drifting clouds.
+- **Interactive 3D Earth (`MapLibre GL JS` v5 Globe Projection):** Spin the globe, fly seamlessly down to 16+ campus beacons across Indonesia and the world, and visualize great-circle connection arcs radiating from Universitas Nusa Putra (or your signed-in home university).
+- **Clean Multi-Language Story Feed & Reader:** Browse global or campus-specific stories filtered by topic (`Tech`, `Law`, `Culture`, `Campus Life`) or keyword search inside an adaptive iOS-inspired Liquid Glass interface (split drawers on desktop, bottom-sheet globe view on mobile).
+- **Global Student Lounge (Live Chat):** A cross-campus global chat drawer supporting real-time polling, campus origin badges, author edit/delete actions, and a 500-message rolling buffer in PostgreSQL.
+- **Live University Pinning:** Students from unlisted universities can automatically search and pin their campus coordinates onto the 3D Earth via OpenStreetMap Nominatim during registration.
+- **Full Content Ownership:** Authors can edit or delete their own dispatches, article comments, and Global Lounge messages with server-verified ownership checks.
 
 ---
 
 ## Google Gemini API Integrations
 
-NusaLoka integrates **3 focused, task-specific Google Gemini API capabilities** (`@google/genai` using `gemini-3.5-flash-lite` with automatic fallback to `gemini-3.5-flash` and `gemini-flash-latest`):
+NusaLoka integrates **3 purpose-built Google Gemini API capabilities** powered by `@google/genai` (`gemini-3.5-flash-lite` with automatic fallback to `gemini-3.5-flash` and `gemini-flash-latest`), backed by persistent caching in **Neon PostgreSQL**:
 
-1. **Structured Language & Cultural Decoder (`POST /api/posts/[id]/hack-language`):**
-   Produces structured JSON containing natural translation, a concise 2-sentence TL;DR, and local campus slang/cultural explanations. Cached in `PostAiCache`.
+1. **On-Demand AI Language Agent (`POST /api/posts/[id]/hack-language`):**
+   Opens cleanly beside the article reader to translate student dispatches into 8 supported languages (`English`, `Indonesian`, `Japanese`, `German`, `Korean`, `Arabic`, `Portuguese`, `Spanish`), summarize with a 2-sentence TL;DR, and explain local campus slang/cultural terms in structured JSON (`PostAiCache`).
 2. **Campus Cultural Brief Synthesizer (`POST /api/campuses/[id]/brief`):**
-   Synthesizes multiple recent student dispatches from a campus into a practical orientation brief for incoming exchange students. Cached per campus post count.
-3. **Multimodal Campus Vision (`POST /api/ai/vision-decode`):**
-   Accepts an attached photo (such as a campus noticeboard, cafeteria menu, or event poster) and extracts cultural meaning + drafts a multilingual student story.
+   Synthesizes recent dispatches from a selected university into an actionable cultural orientation summary and practical survival tips for international and exchange students.
+3. **Multimodal Campus Vision Composer (`POST /api/ai/vision-decode`):**
+   Analyzes uploaded campus photos (noticeboards, event posters, cafeteria menus) and automatically extracts cultural context + drafts a publishable student story.
 
 ---
 
 ## Tech Stack
 
-- **Framework:** Next.js 16 (App Router, TypeScript)
-- **3D Earth:** MapLibre GL JS v5 (`projection: "globe"`, `setSky` atmosphere)
-- **Styling & Motion:** Tailwind CSS v4, Framer Motion, Lucide Icons
-- **Database:** Neon PostgreSQL + Prisma 7 (`@prisma/adapter-pg` + `pg`)
-- **AI:** `@google/genai` (`gemini-3.5-flash-lite` / `gemini-3.5-flash`)
-- **Auth:** HTTP-only JWT sessions (`jose` + `bcryptjs`) + 1-click Demo Personas
-- **Deployment:** Vercel (Region: `sin1` Singapore)
+- **Framework:** Next.js 16 (App Router, React 19, TypeScript)
+- **3D Globe:** MapLibre GL JS v5 (`projection: "globe"`, `setSky` atmosphere, Esri World Imagery)
+- **Styling & Animation:** Tailwind CSS v4, Framer Motion, Lucide Icons
+- **Database & ORM:** Neon PostgreSQL + Prisma 7 (`@prisma/adapter-pg`)
+- **AI Engine:** Google Gemini API (`@google/genai`)
+- **Authentication:** HTTP-only JWT sessions (`jose` + `bcryptjs`) + 1-click Quick Demo personas
+- **Hosting:** Vercel (`sin1` Singapore edge region)
 
 ---
 
-## Local Setup
+## Local Development
 
 1. Install dependencies:
    ```bash
    npm install
    ```
-2. Copy `.env.example` to `.env` and set your credentials:
+2. Configure environment variables in `.env`:
    ```env
    DATABASE_URL="postgresql://..."
    GEMINI_API_KEY="your-gemini-api-key"
    JWT_SECRET="your-random-secret"
    ```
-3. Push the Prisma schema to Neon and seed the 8 global universities, student accounts, multilingual posts, and pre-cached AI lenses:
+3. Push the Prisma schema to PostgreSQL and seed the 16 global universities, student accounts, multilingual posts, pre-cached AI lenses, and Global Lounge messages:
    ```bash
    npx prisma db push
    npm run db:seed

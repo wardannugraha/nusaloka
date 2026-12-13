@@ -26,9 +26,18 @@ const jetbrainsFont = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://nusaloka.wardannugraha.web.id"),
   title: "NusaLoka — Global Campus Voices on One Living Earth",
   description:
     "AI-powered spatial student communication platform connecting universities across languages and regions on an interactive 3D Earth. Created by Wardan Nugraha Ahmad.",
+  openGraph: {
+    title: "NusaLoka — Global Campus Voices on One Living Earth",
+    description:
+      "Connect across campuses worldwide on a 3D Earth, chat in the Global Student Lounge, and decode local campus slang with AI.",
+    url: "https://nusaloka.wardannugraha.web.id",
+    siteName: "NusaLoka",
+    type: "website",
+  },
 };
 
 export default function RootLayout({
