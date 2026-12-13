@@ -1,0 +1,98 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Campus {
+  id               String   @id @default(cuid())
+  name             String   @unique
+  shortName        String
+  city             String
+  country          String
+  countryCode      String
+  lat              Float
+  lng              Float
+  accentColor      String   @default("#8b5cf6")
+  isHost           Boolean  @default(false)
+  aiBriefJson      Json?
+  aiBriefPostCount Int      @default(0)
+  users            User[]
+  posts            Post[]
+  createdAt        DateTime @default(now())
+}
+
+model User {
+  id             String     @id @default(cuid())
+  name           String
+  email          String     @unique
+  passwordHash   String
+  nativeLanguage String     @default("English")
+  avatarSeed     String?
+  isDemo         Boolean    @default(false)
+  campusId       String
+  campus         Campus     @relation(fields: [campusId], references: [id])
+  posts          Post[]
+  comments       Comment[]
+  likes          PostLike[]
+  createdAt      DateTime   @default(now())
+}
+
+model Post {
+  id           String        @id @default(cuid())
+  title        String
+  content      String
+  category     String
+  originalLang String
+  imageDataUrl String?
+  authorId     String
+  author       User          @relation(fields: [authorId], references: [id])
+  campusId     String
+  campus       Campus        @relation(fields: [campusId], references: [id])
+  aiCaches     PostAiCache[]
+  comments     Comment[]
+  likes        PostLike[]
+  createdAt    DateTime      @default(now())
+
+  @@index([campusId, category])
+}
+
+model PostAiCache {
+  id               String   @id @default(cuid())
+  postId           String
+  post             Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  targetLang       String
+  translatedTitle  String
+  translatedBody   String
+  tldrSummary      String
+  culturalNotes    Json
+  suggestedReplies Json
+  modelUsed        String
+  createdAt        DateTime @default(now())
+
+  @@unique([postId, targetLang])
+}
+
+model Comment {
+  id           String   @id @default(cuid())
+  content      String
+  originalLang String
+  postId       String
+  post         Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorId     String
+  author       User     @relation(fields: [authorId], references: [id])
+  createdAt    DateTime @default(now())
+}
+
+model PostLike {
+  id        String   @id @default(cuid())
+  postId    String
+  userId    String
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([postId, userId])
+}

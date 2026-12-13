@@ -1,0 +1,616 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  X,
+  MapPin,
+  Heart,
+  Languages,
+  Sparkles,
+  MessageSquare,
+  Send,
+  Loader2,
+  AlertCircle,
+  Bot,
+} from "lucide-react";
+import {
+  SUPPORTED_LANGUAGES,
+  formatRelativeTime,
+  getInitials,
+  getLanguageCode,
+} from "@/lib/constants";
+import type { CommentItem, PostAiInsight, PostItem } from "@/lib/types";
+
+interface ArticleDetailModalProps {
+  post: PostItem;
+  onClose: () => void;
+  onToggleLike: (postId: string) => void;
+  onInsightSaved: (postId: string, insight: PostAiInsight) => void;
+  onCommentAdded: (postId: string) => void;
+  onRequireAuth: () => void;
+}
+
+export default function ArticleDetailModal({
+  post,
+  onClose,
+  onToggleLike,
+  onInsightSaved,
+  onCommentAdded,
+  onRequireAuth,
+}: ArticleDetailModalProps) {
+  const [aiPanelOpen, setAiPanelOpen] = useState(false);
+  const [commentsList, setCommentsList] = useState<CommentItem[]>(
+    post.comments || []
+  );
+
+  const defaultTarget =
+    post.originalLang.toLowerCase() === "english" ? "Indonesian" : "English";
+  const [targetLang, setTargetLang] = useState<string>(
+    post.aiCaches[0]?.targetLang || defaultTarget
+  );
+
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiStageText, setAiStageText] = useState("Analyzing campus context...");
+  const [aiError, setAiError] = useState<string | null>(null);
+
+  // Streaming typewriter progress for authentic AI generation feel
+  const [streamStep, setStreamStep] = useState(0);
+
+  const [commentText, setCommentText] = useState("");
+  const [commentSubmitting, setCommentSubmitting] = useState(false);
+  const [commentError, setCommentError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch(`/api/posts/${post.id}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (active && Array.isArray(data?.post?.comments)) {
+          setCommentsList(data.post.comments);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [post.id]);
+
+  const activeInsight = post.aiCaches.find(
+    (c) => c.targetLang.toLowerCase() === targetLang.toLowerCase()
+  );
+
+  const totalStreamLen = activeInsight
+    ? activeInsight.translatedTitle.length +
+      activeInsight.translatedBody.length +
+      activeInsight.tldrSummary.length
+    : 0;
+  const streamDone = Boolean(activeInsight) && streamStep >= totalStreamLen;
+
+  // Progressive token-like streaming whenever AI panel is open & insight is ready
+  useEffect(() => {
+    if (!aiPanelOpen || aiLoading || !activeInsight) {
+      return;
+    }
+
+    let current = 0;
+    const stepSize = Math.max(4, Math.ceil(totalStreamLen / 55));
+    const interval = window.setInterval(() => {
+      current += stepSize;
+      if (current >= totalStreamLen) {
+        setStreamStep(totalStreamLen);
+        window.clearInterval(interval);
+      } else {
+        setStreamStep(current);
+      }
+    }, 24);
+
+    return () => window.clearInterval(interval);
+  }, [aiPanelOpen, aiLoading, activeInsight, totalStreamLen]);
+
+  const runGeminiAgent = async (langToDecode: string, simulateBriefThink = false) => {
+    setAiLoading(true);
+    setAiError(null);
+    setStreamStep(0);
+    setAiStageText(`Reading ${post.originalLang} context...`);
+
+    const stageTimer = window.setTimeout(() => {
+      setAiStageText(`Translating & decoding cultural notes into ${langToDecode}...`);
+    }, 300);
+
+    try {
+      if (simulateBriefThink) {
+        await new Promise((r) => setTimeout(r, 580));
+        return;
+      }
+
+      const res = await fetch(`/api/posts/${post.id}/hack-language`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ targetLang: langToDecode }),
+      });
+      const data = await res.json();
+      if (res.status === 401) {
+        onRequireAuth();
+        return;
+      }
+      if (!res.ok) {
+        setAiError(
+          data.error ||
+            "Gemini AI Agent is temporarily resting. You can still read and join the discussion."
+        );
+        return;
+      }
+      if (data.insight) {
+        onInsightSaved(post.id, data.insight);
+      }
+    } catch {
+      setAiError("Network error while contacting Gemini AI Agent.");
+    } finally {
+      window.clearTimeout(stageTimer);
+      setAiLoading(false);
+    }
+  };
+
+  const handleOpenGeminiAgent = async () => {
+    if (aiPanelOpen) {
+      setAiPanelOpen(false);
+      return;
+    }
+    setAiPanelOpen(true);
+    await runGeminiAgent(targetLang, Boolean(activeInsight));
+  };
+
+  const handleLanguageChange = async (newLang: string) => {
+    setTargetLang(newLang);
+    setAiError(null);
+    const alreadyCached = post.aiCaches.some(
+      (c) => c.targetLang.toLowerCase() === newLang.toLowerCase()
+    );
+    if (aiPanelOpen) {
+      await runGeminiAgent(newLang, alreadyCached);
+    }
+  };
+
+  const handleSubmitComment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!commentText.trim()) return;
+    setCommentSubmitting(true);
+    setCommentError(null);
+
+    try {
+      const res = await fetch(`/api/posts/${post.id}/comments`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content: commentText }),
+      });
+      const data = await res.json();
+      if (res.status === 401) {
+        onRequireAuth();
+        return;
+      }
+      if (!res.ok) {
+        setCommentError(data.error || "Failed to post comment.");
+        return;
+      }
+      if (data.comment) {
+        setCommentsList((prev) => [...prev, data.comment]);
+        onCommentAdded(post.id);
+        setCommentText("");
+      }
+    } catch {
+      setCommentError("Failed to send comment.");
+    } finally {
+      setCommentSubmitting(false);
+    }
+  };
+
+  // Compute streamed slices cleanly
+  const titleLen = activeInsight?.translatedTitle.length || 0;
+  const bodyLen = activeInsight?.translatedBody.length || 0;
+  const visibleTitle = activeInsight
+    ? activeInsight.translatedTitle.slice(0, Math.min(streamStep, titleLen))
+    : "";
+  const visibleBody = activeInsight
+    ? activeInsight.translatedBody.slice(
+        0,
+        Math.max(0, Math.min(streamStep - titleLen, bodyLen))
+      )
+    : "";
+  const visibleTldr = activeInsight
+    ? activeInsight.tldrSummary.slice(
+        0,
+        Math.max(0, streamStep - titleLen - bodyLen)
+      )
+    : "";
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      onClick={onClose}
+      className="fixed inset-0 z-40 bg-slate-950/35 dark:bg-black/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-hidden"
+    >
+      <motion.div
+        initial={{ opacity: 0, scale: 0.97, y: 14 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.97, y: 12 }}
+        transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+        onClick={(e) => e.stopPropagation()}
+        className={`w-full max-h-[88vh] ios-glass rounded-3xl overflow-hidden flex flex-col transition-[max-width] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+          aiPanelOpen ? "max-w-5xl" : "max-w-2xl"
+        }`}
+      >
+        {/* Clean Window Header (Strictly Author Origin + Close) */}
+        <div className="px-5 sm:px-6 py-3.5 border-b border-zinc-900/10 dark:border-white/10 flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-[#7E0048]/15 dark:bg-[#7E0048]/35 border border-[#7E0048]/30 flex items-center justify-center text-xs font-bold text-[#7E0048] dark:text-pink-100 shrink-0">
+              {getInitials(post.author.name)}
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-xs sm:text-sm font-semibold text-zinc-900 dark:text-zinc-100 truncate">
+                  {post.author.name}
+                </span>
+                <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-zinc-900/8 dark:bg-white/10 text-zinc-700 dark:text-zinc-200">
+                  {getLanguageCode(post.originalLang)} · {post.originalLang}
+                </span>
+              </div>
+              <p className="text-[11px] text-zinc-500 dark:text-zinc-400 flex items-center gap-1 truncate">
+                <MapPin className="w-3 h-3 text-[#7E0048] dark:text-[#ff85c0] shrink-0" />
+                <span className="truncate">
+                  {post.campus.name} · {post.campus.city}
+                </span>
+                <span>·</span>
+                <span className="shrink-0">
+                  {formatRelativeTime(post.createdAt)}
+                </span>
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1.5 rounded-xl bg-zinc-900/5 dark:bg-white/[0.06] hover:bg-zinc-900/10 dark:hover:bg-white/[0.12] text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white cursor-pointer shrink-0"
+            aria-label="Close article"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Body Area: Focused Main Article + Smoothly Sliding AI Sidebar */}
+        <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
+          {/* MAIN ARTICLE COLUMN */}
+          <div className="flex-1 min-w-0 overflow-y-auto nusa-scroll p-5 sm:p-7 space-y-6">
+            <article className="space-y-4">
+              {/* Article Action Toolbar: Category + Like + Ask Gemini AI */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] font-medium px-2.5 py-1 rounded-full bg-[#7E0048]/12 dark:bg-[#7E0048]/30 text-[#7E0048] dark:text-pink-200 border border-[#7E0048]/25">
+                  {post.category}
+                </span>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleOpenGeminiAgent}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                      aiPanelOpen
+                        ? "bg-[#7E0048] text-white shadow-sm"
+                        : "bg-[#7E0048]/12 dark:bg-[#7E0048]/30 hover:bg-[#7E0048]/20 dark:hover:bg-[#7E0048]/45 text-[#7E0048] dark:text-pink-100 border border-[#7E0048]/35 dark:border-[#ff85c0]/40"
+                    }`}
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>
+                      {aiPanelOpen ? "Close Gemini AI" : "Ask Gemini AI"}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => onToggleLike(post.id)}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl border text-xs font-medium transition-colors cursor-pointer ${
+                      post.likedByMe
+                        ? "bg-rose-500/15 border-rose-500/40 text-rose-600 dark:text-rose-200"
+                        : "bg-zinc-900/5 dark:bg-white/[0.05] border-zinc-900/10 dark:border-white/10 text-zinc-700 dark:text-zinc-300 hover:border-zinc-900/25 dark:hover:border-white/25"
+                    }`}
+                  >
+                    <Heart
+                      className={`w-3.5 h-3.5 ${
+                        post.likedByMe
+                          ? "fill-rose-500 text-rose-500 dark:fill-rose-400 dark:text-rose-400"
+                          : ""
+                      }`}
+                    />
+                    <span className="font-mono">{post.likesCount}</span>
+                  </button>
+                </div>
+              </div>
+
+              <h1 className="font-display text-2xl sm:text-3xl font-bold text-zinc-900 dark:text-white leading-tight tracking-tight">
+                {post.title}
+              </h1>
+
+              {post.imageDataUrl && (
+                <div className="rounded-2xl overflow-hidden border border-zinc-900/10 dark:border-white/10 bg-black/5 dark:bg-black/40 max-h-72 flex items-center justify-center">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={post.imageDataUrl}
+                    alt={post.title}
+                    className="max-h-72 w-auto object-contain"
+                  />
+                </div>
+              )}
+
+              <p className="text-[15px] text-zinc-700 dark:text-zinc-200 leading-[1.75] whitespace-pre-line">
+                {post.content}
+              </p>
+
+              {/* Inline Prompt Banner inviting user to invoke Gemini AI when closed */}
+              {!aiPanelOpen && (
+                <div className="pt-2">
+                  <button
+                    type="button"
+                    onClick={handleOpenGeminiAgent}
+                    className="w-full p-3.5 rounded-2xl ios-glass-subtle hover:border-[#7E0048]/45 dark:hover:border-[#ff85c0]/45 flex items-center justify-between gap-3 text-left transition-all cursor-pointer group"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="w-8 h-8 rounded-xl bg-[#7E0048]/15 dark:bg-[#7E0048]/35 flex items-center justify-center shrink-0">
+                        <Bot className="w-4 h-4 text-[#7E0048] dark:text-[#ff85c0]" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                          Translate & decode campus slang with Gemini AI
+                        </p>
+                        <p className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">
+                          Open the AI Agent panel for live translation, TL;DR,
+                          and cultural context.
+                        </p>
+                      </div>
+                    </div>
+                    <span className="shrink-0 text-xs font-semibold text-[#7E0048] dark:text-[#ff85c0] group-hover:translate-x-0.5 transition-transform">
+                      Ask AI
+                    </span>
+                  </button>
+                </div>
+              )}
+            </article>
+
+            {/* Cross-Campus Comments Section */}
+            <section className="pt-5 border-t border-zinc-900/10 dark:border-white/10 space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-xs font-mono uppercase tracking-wider text-zinc-600 dark:text-zinc-400 flex items-center gap-1.5">
+                  <MessageSquare className="w-3.5 h-3.5 text-[#7E0048] dark:text-[#ff85c0]" />
+                  <span>Cross-Campus Discussion ({commentsList.length})</span>
+                </h2>
+              </div>
+
+              <div className="space-y-2.5">
+                {commentsList.length === 0 ? (
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400 py-3">
+                    No replies yet. Start a cross-campus conversation below.
+                  </p>
+                ) : (
+                  commentsList.map((c) => (
+                    <div
+                      key={c.id}
+                      className="p-3.5 rounded-2xl bg-zinc-900/[0.04] dark:bg-white/[0.04] border border-zinc-900/8 dark:border-white/10 space-y-1.5"
+                    >
+                      <div className="flex items-center justify-between text-[11px]">
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-semibold text-zinc-900 dark:text-zinc-200">
+                            {c.author.name}
+                          </span>
+                          <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-zinc-900/8 dark:bg-white/10 text-zinc-700 dark:text-zinc-300">
+                            {c.author.campus.shortName} ·{" "}
+                            {c.author.campus.countryCode}
+                          </span>
+                        </div>
+                        <span className="text-zinc-500">
+                          {formatRelativeTime(c.createdAt)}
+                        </span>
+                      </div>
+                      <p className="text-xs sm:text-[13px] text-zinc-700 dark:text-zinc-200 leading-relaxed">
+                        {c.content}
+                      </p>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <form onSubmit={handleSubmitComment} className="space-y-2">
+                <textarea
+                  rows={3}
+                  value={commentText}
+                  onChange={(e) => setCommentText(e.target.value)}
+                  placeholder="Share your thoughts in any language..."
+                  className="w-full p-3.5 rounded-2xl bg-zinc-900/5 dark:bg-white/[0.05] border border-zinc-900/12 dark:border-white/12 text-xs sm:text-sm text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-[#7E0048] resize-none"
+                />
+                {commentError && (
+                  <p className="text-[11px] text-amber-700 dark:text-amber-300">
+                    {commentError}
+                  </p>
+                )}
+                <div className="flex justify-end">
+                  <button
+                    type="submit"
+                    disabled={commentSubmitting || !commentText.trim()}
+                    className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-[#7E0048] hover:bg-[#990057] text-xs font-semibold text-white transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    {commentSubmitting ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Send className="w-3.5 h-3.5" />
+                    )}
+                    <span>Post Reply</span>
+                  </button>
+                </div>
+              </form>
+            </section>
+          </div>
+
+          {/* RIGHT SIDEBAR: ZERO-GLITCH ANIMATED GEMINI AI AGENT PANEL */}
+          <AnimatePresence initial={false}>
+            {aiPanelOpen && (
+              <motion.aside
+                initial={{ opacity: 0, width: 0 }}
+                animate={{ opacity: 1, width: "auto" }}
+                exit={{ opacity: 0, width: 0 }}
+                transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+                className="shrink-0 overflow-hidden border-t lg:border-t-0 lg:border-l border-zinc-900/10 dark:border-white/10 bg-zinc-900/[0.03] dark:bg-white/[0.02]"
+              >
+                <div className="w-full lg:w-[390px] h-full max-h-[42vh] lg:max-h-full overflow-y-auto nusa-scroll p-5 space-y-4">
+                  {/* AI Agent Header */}
+                  <div className="flex items-center justify-between gap-2 pb-3 border-b border-zinc-900/10 dark:border-white/10">
+                    <div className="flex items-center gap-2">
+                      <span className="w-7 h-7 rounded-lg bg-[#7E0048] text-white flex items-center justify-center">
+                        <Bot className="w-4 h-4" />
+                      </span>
+                      <div>
+                        <p className="text-xs font-bold text-zinc-900 dark:text-white leading-none">
+                          Gemini Language Agent
+                        </p>
+                        <p className="mt-0.5 font-mono text-[10px] text-zinc-500 dark:text-zinc-400">
+                          {aiLoading
+                            ? "Thinking..."
+                            : activeInsight && !streamDone
+                              ? "Generating output..."
+                              : activeInsight
+                                ? `Model · ${activeInsight.modelUsed}`
+                                : "On-Demand Cultural Decoder"}
+                        </p>
+                      </div>
+                    </div>
+
+                    <select
+                      aria-label="Target language"
+                      value={targetLang}
+                      onChange={(e) => handleLanguageChange(e.target.value)}
+                      className="px-2.5 py-1 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-900/15 dark:border-white/15 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#7E0048] cursor-pointer"
+                    >
+                      {SUPPORTED_LANGUAGES.map((l) => (
+                        <option key={l.code} value={l.name}>
+                          {l.code} · {l.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {aiLoading ? (
+                    <div className="py-10 flex flex-col items-center justify-center text-center gap-3">
+                      <div className="relative flex items-center justify-center">
+                        <span className="absolute w-10 h-10 rounded-full bg-[#7E0048]/25 animate-ping" />
+                        <Loader2 className="w-6 h-6 text-[#7E0048] dark:text-[#ff85c0] animate-spin relative" />
+                      </div>
+                      <div className="space-y-1">
+                        <p className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                          {aiStageText}
+                        </p>
+                        <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                          Gemini AI Agent is preparing translation & slang notes
+                        </p>
+                      </div>
+                    </div>
+                  ) : aiError ? (
+                    <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-2.5 text-xs text-amber-800 dark:text-amber-200">
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                      <p>{aiError}</p>
+                    </div>
+                  ) : activeInsight ? (
+                    <div className="space-y-4">
+                      {/* AI Attribution Pill */}
+                      <div className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-[#7E0048]/10 dark:bg-[#7E0048]/25 border border-[#7E0048]/25 text-[10px] font-mono text-[#7E0048] dark:text-pink-200">
+                        <span className="flex items-center gap-1.5">
+                          <Languages className="w-3 h-3" />
+                          <span>Generated by Google Gemini API</span>
+                        </span>
+                        <span>{activeInsight.targetLang}</span>
+                      </div>
+
+                      {/* Streamed Natural Translation */}
+                      <div className="p-3.5 rounded-2xl bg-white/60 dark:bg-white/[0.04] border border-zinc-900/10 dark:border-white/10 space-y-2">
+                        <span className="font-mono text-[10px] uppercase tracking-wider text-sky-700 dark:text-sky-300">
+                          AI Translation
+                        </span>
+                        <h3 className="text-sm font-bold text-zinc-900 dark:text-white leading-snug">
+                          {visibleTitle}
+                          {!streamDone && streamStep <= titleLen && (
+                            <span className="inline-block w-1.5 h-3.5 ml-0.5 bg-[#7E0048] dark:bg-[#ff85c0] animate-pulse align-middle" />
+                          )}
+                        </h3>
+                        {visibleBody && (
+                          <p className="text-xs text-zinc-700 dark:text-zinc-200 leading-relaxed">
+                            {visibleBody}
+                            {!streamDone &&
+                              streamStep > titleLen &&
+                              streamStep <= titleLen + bodyLen && (
+                                <span className="inline-block w-1.5 h-3 ml-0.5 bg-[#7E0048] dark:bg-[#ff85c0] animate-pulse align-middle" />
+                              )}
+                          </p>
+                        )}
+                      </div>
+
+                      {/* Streamed TL;DR */}
+                      {visibleTldr && (
+                        <div className="p-3.5 rounded-2xl bg-white/60 dark:bg-white/[0.04] border border-zinc-900/10 dark:border-white/10 space-y-1.5">
+                          <span className="font-mono text-[10px] uppercase tracking-wider text-[#7E0048] dark:text-[#ff85c0]">
+                            AI Summary (TL;DR)
+                          </span>
+                          <p className="text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed">
+                            {visibleTldr}
+                            {!streamDone && streamStep > titleLen + bodyLen && (
+                              <span className="inline-block w-1.5 h-3 ml-0.5 bg-[#7E0048] dark:bg-[#ff85c0] animate-pulse align-middle" />
+                            )}
+                          </p>
+                        </div>
+                      )}
+
+                      {/* Cultural Slang Decoder (revealed cleanly once streaming completes) */}
+                      {streamDone && activeInsight.culturalNotes.length > 0 && (
+                        <motion.div
+                          initial={{ opacity: 0, y: 6 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ duration: 0.3 }}
+                          className="space-y-2"
+                        >
+                          <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                            Cultural & Campus Slang Notes
+                          </span>
+                          <div className="space-y-2">
+                            {activeInsight.culturalNotes.map((note, idx) => (
+                              <div
+                                key={idx}
+                                className="p-3 rounded-xl bg-white/60 dark:bg-white/[0.03] border border-zinc-900/10 dark:border-white/10 space-y-0.5"
+                              >
+                                <p className="text-xs font-semibold text-[#7E0048] dark:text-amber-200">
+                                  {note.term}
+                                </p>
+                                <p className="text-[11px] text-zinc-600 dark:text-zinc-300 leading-relaxed">
+                                  {note.meaning}
+                                </p>
+                              </div>
+                            ))}
+                          </div>
+                        </motion.div>
+                      )}
+
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => runGeminiAgent(targetLang, false)}
+                      className="w-full py-3 rounded-xl bg-[#7E0048] hover:bg-[#990057] text-xs font-semibold text-white cursor-pointer"
+                    >
+                      Decode with Gemini AI
+                    </button>
+                  )}
+                </div>
+              </motion.aside>
+            )}
+          </AnimatePresence>
+        </div>
+      </motion.div>
+    </motion.div>
+  );
+}
