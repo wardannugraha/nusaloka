@@ -115,5 +115,23 @@ export interface CurrentUser {
   };
 }
 
+export interface GlobalChatMessage {
+  id: string;
+  content: string;
+  createdAt: string;
+  author: {
+    id: string;
+    name: string;
+    avatarSeed: string | null;
+    campus: {
+      id: string;
+      name: string;
+      shortName: string;
+      countryCode: string;
+      accentColor: string;
+    };
+  };
+}
+
 export type { PostCategory } from "@/lib/constants";
 export type GlobeThemeMode = "satellite" | "dark" | "light";

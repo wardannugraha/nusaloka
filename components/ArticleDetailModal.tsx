@@ -13,30 +13,47 @@ import {
   Loader2,
   AlertCircle,
   Bot,
+  Pencil,
+  Trash2,
+  Check,
 } from "lucide-react";
 import {
+  POST_CATEGORIES,
   SUPPORTED_LANGUAGES,
   formatRelativeTime,
   getInitials,
   getLanguageCode,
 } from "@/lib/constants";
-import type { CommentItem, PostAiInsight, PostItem } from "@/lib/types";
+import type {
+  CommentItem,
+  CurrentUser,
+  PostAiInsight,
+  PostItem,
+} from "@/lib/types";
 
 interface ArticleDetailModalProps {
   post: PostItem;
+  currentUser: CurrentUser | null;
   onClose: () => void;
   onToggleLike: (postId: string) => void;
   onInsightSaved: (postId: string, insight: PostAiInsight) => void;
+  onPostUpdated: (updatedPost: PostItem) => void;
+  onPostDeleted: (postId: string) => void;
   onCommentAdded: (postId: string) => void;
+  onCommentDeleted: (postId: string) => void;
   onRequireAuth: () => void;
 }
 
 export default function ArticleDetailModal({
   post,
+  currentUser,
   onClose,
   onToggleLike,
   onInsightSaved,
+  onPostUpdated,
+  onPostDeleted,
   onCommentAdded,
+  onCommentDeleted,
   onRequireAuth,
 }: ArticleDetailModalProps) {
   const [aiPanelOpen, setAiPanelOpen] = useState(false);
@@ -60,6 +77,21 @@ export default function ArticleDetailModal({
   const [commentText, setCommentText] = useState("");
   const [commentSubmitting, setCommentSubmitting] = useState(false);
   const [commentError, setCommentError] = useState<string | null>(null);
+
+  // Author controls for Post Edit / Delete
+  const isPostOwner = currentUser?.id === post.author.id;
+  const [editingPost, setEditingPost] = useState(false);
+  const [editPostTitle, setEditPostTitle] = useState(post.title);
+  const [editPostContent, setEditPostContent] = useState(post.content);
+  const [editPostCategory, setEditPostCategory] = useState(post.category);
+  const [postActionLoading, setPostActionLoading] = useState(false);
+  const [confirmDeletePost, setConfirmDeletePost] = useState(false);
+  const [postActionError, setPostActionError] = useState<string | null>(null);
+
+  // Author controls for Comment Edit / Delete
+  const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
+  const [editCommentText, setEditCommentText] = useState("");
+  const [busyCommentId, setBusyCommentId] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -205,6 +237,114 @@ export default function ArticleDetailModal({
     }
   };
 
+  const handleSavePostEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editPostTitle.trim() || !editPostContent.trim() || postActionLoading) {
+      return;
+    }
+    setPostActionLoading(true);
+    setPostActionError(null);
+    try {
+      const res = await fetch(`/api/posts/${post.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: editPostTitle,
+          content: editPostContent,
+          category: editPostCategory,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setPostActionError(data.error || "Failed to update story.");
+        return;
+      }
+      if (data.post) {
+        onPostUpdated(data.post);
+      }
+      setEditingPost(false);
+    } catch {
+      setPostActionError("Network error while saving story.");
+    } finally {
+      setPostActionLoading(false);
+    }
+  };
+
+  const handleDeletePost = async () => {
+    if (postActionLoading) return;
+    setPostActionLoading(true);
+    setPostActionError(null);
+    try {
+      const res = await fetch(`/api/posts/${post.id}`, { method: "DELETE" });
+      const data = await res.json();
+      if (!res.ok) {
+        setPostActionError(data.error || "Failed to delete story.");
+        return;
+      }
+      onPostDeleted(post.id);
+    } catch {
+      setPostActionError("Network error while deleting story.");
+    } finally {
+      setPostActionLoading(false);
+    }
+  };
+
+  const handleSaveCommentEdit = async (commentId: string) => {
+    const content = editCommentText.trim();
+    if (!content || busyCommentId) return;
+    setBusyCommentId(commentId);
+    setCommentError(null);
+    try {
+      const res = await fetch(`/api/posts/${post.id}/comments/${commentId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setCommentError(data.error || "Failed to update comment.");
+        return;
+      }
+      if (data.comment) {
+        setCommentsList((prev) =>
+          prev.map((c) => (c.id === commentId ? data.comment : c))
+        );
+      }
+      setEditingCommentId(null);
+      setEditCommentText("");
+    } catch {
+      setCommentError("Network error while updating comment.");
+    } finally {
+      setBusyCommentId(null);
+    }
+  };
+
+  const handleDeleteComment = async (commentId: string) => {
+    if (busyCommentId) return;
+    setBusyCommentId(commentId);
+    setCommentError(null);
+    try {
+      const res = await fetch(`/api/posts/${post.id}/comments/${commentId}`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setCommentError(data.error || "Failed to delete comment.");
+        return;
+      }
+      setCommentsList((prev) => prev.filter((c) => c.id !== commentId));
+      onCommentDeleted(post.id);
+      if (editingCommentId === commentId) {
+        setEditingCommentId(null);
+        setEditCommentText("");
+      }
+    } catch {
+      setCommentError("Network error while deleting comment.");
+    } finally {
+      setBusyCommentId(null);
+    }
+  };
+
   // Compute streamed slices cleanly
   const titleLen = activeInsight?.translatedTitle.length || 0;
   const bodyLen = activeInsight?.translatedBody.length || 0;
@@ -291,7 +431,61 @@ export default function ArticleDetailModal({
                   {post.category}
                 </span>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  {isPostOwner && !editingPost && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditPostTitle(post.title);
+                          setEditPostContent(post.content);
+                          setEditPostCategory(post.category);
+                          setPostActionError(null);
+                          setConfirmDeletePost(false);
+                          setEditingPost(true);
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-zinc-900/5 dark:bg-white/[0.05] border border-zinc-900/10 dark:border-white/10 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:border-zinc-900/25 dark:hover:border-white/25 cursor-pointer"
+                      >
+                        <Pencil className="w-3 h-3" />
+                        <span>Edit</span>
+                      </button>
+
+                      {confirmDeletePost ? (
+                        <div className="inline-flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={handleDeletePost}
+                            disabled={postActionLoading}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-rose-600 hover:bg-rose-700 text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
+                          >
+                            {postActionLoading ? (
+                              <Loader2 className="w-3 h-3 animate-spin" />
+                            ) : (
+                              <Trash2 className="w-3 h-3" />
+                            )}
+                            <span>Confirm</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeletePost(false)}
+                            className="px-2 py-1 rounded-xl bg-zinc-900/5 dark:bg-white/[0.06] text-xs text-zinc-600 dark:text-zinc-300 cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeletePost(true)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-zinc-900/5 dark:bg-white/[0.05] border border-zinc-900/10 dark:border-white/10 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:text-rose-600 dark:hover:text-rose-300 hover:border-rose-500/35 cursor-pointer"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                          <span>Delete</span>
+                        </button>
+                      )}
+                    </>
+                  )}
+
                   <button
                     type="button"
                     onClick={handleOpenGeminiAgent}
@@ -328,24 +522,98 @@ export default function ArticleDetailModal({
                 </div>
               </div>
 
-              <h1 className="font-display text-2xl sm:text-3xl font-bold text-zinc-900 dark:text-white leading-tight tracking-tight">
-                {post.title}
-              </h1>
-
-              {post.imageDataUrl && (
-                <div className="rounded-2xl overflow-hidden border border-zinc-900/10 dark:border-white/10 bg-black/5 dark:bg-black/40 max-h-72 flex items-center justify-center">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={post.imageDataUrl}
-                    alt={post.title}
-                    className="max-h-72 w-auto object-contain"
-                  />
-                </div>
+              {postActionError && (
+                <p className="text-xs text-rose-600 dark:text-rose-300">
+                  {postActionError}
+                </p>
               )}
 
-              <p className="text-[15px] text-zinc-700 dark:text-zinc-200 leading-[1.75] whitespace-pre-line">
-                {post.content}
-              </p>
+              {editingPost ? (
+                <form
+                  onSubmit={handleSavePostEdit}
+                  className="p-4 rounded-2xl bg-zinc-900/[0.04] dark:bg-white/[0.04] border border-[#7E0048]/30 space-y-3"
+                >
+                  <div className="flex flex-wrap gap-1.5">
+                    {POST_CATEGORIES.filter((c) => c !== "All").map((cat) => (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => setEditPostCategory(cat)}
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${
+                          editPostCategory === cat
+                            ? "bg-[#7E0048] text-white"
+                            : "bg-zinc-900/5 dark:bg-white/[0.06] text-zinc-700 dark:text-zinc-300"
+                        }`}
+                      >
+                        {cat}
+                      </button>
+                    ))}
+                  </div>
+                  <input
+                    type="text"
+                    value={editPostTitle}
+                    onChange={(e) => setEditPostTitle(e.target.value)}
+                    placeholder="Story title..."
+                    className="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-white/[0.05] border border-zinc-900/12 dark:border-white/12 text-sm font-semibold text-zinc-900 dark:text-white focus:outline-none focus:border-[#7E0048]"
+                  />
+                  <textarea
+                    rows={6}
+                    value={editPostContent}
+                    onChange={(e) => setEditPostContent(e.target.value)}
+                    placeholder="Write your story..."
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-white/[0.05] border border-zinc-900/12 dark:border-white/12 text-sm text-zinc-800 dark:text-zinc-100 leading-relaxed focus:outline-none focus:border-[#7E0048] resize-y"
+                  />
+                  <div className="flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingPost(false);
+                        setPostActionError(null);
+                      }}
+                      className="px-3.5 py-1.5 rounded-xl bg-zinc-900/8 dark:bg-white/10 text-xs font-medium text-zinc-700 dark:text-zinc-200 cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={
+                        postActionLoading ||
+                        !editPostTitle.trim() ||
+                        !editPostContent.trim()
+                      }
+                      className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-[#7E0048] hover:bg-[#990057] text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
+                    >
+                      {postActionLoading ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Check className="w-3.5 h-3.5" />
+                      )}
+                      <span>Save Changes</span>
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <>
+                  <h1 className="font-display text-2xl sm:text-3xl font-bold text-zinc-900 dark:text-white leading-tight tracking-tight">
+                    {post.title}
+                  </h1>
+
+                  {post.imageDataUrl && (
+                    <div className="rounded-2xl overflow-hidden border border-zinc-900/10 dark:border-white/10 bg-black/5 dark:bg-black/40 max-h-72 flex items-center justify-center">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={post.imageDataUrl}
+                        alt={post.title}
+                        className="max-h-72 w-auto object-contain"
+                      />
+                    </div>
+                  )}
+
+                  <p className="text-[15px] text-zinc-700 dark:text-zinc-200 leading-[1.75] whitespace-pre-line">
+                    {post.content}
+                  </p>
+                </>
+              )}
 
               {/* Inline Prompt Banner inviting user to invoke Gemini AI when closed */}
               {!aiPanelOpen && (
@@ -392,30 +660,109 @@ export default function ArticleDetailModal({
                     No replies yet. Start a cross-campus conversation below.
                   </p>
                 ) : (
-                  commentsList.map((c) => (
-                    <div
-                      key={c.id}
-                      className="p-3.5 rounded-2xl bg-zinc-900/[0.04] dark:bg-white/[0.04] border border-zinc-900/8 dark:border-white/10 space-y-1.5"
-                    >
-                      <div className="flex items-center justify-between text-[11px]">
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-semibold text-zinc-900 dark:text-zinc-200">
-                            {c.author.name}
-                          </span>
-                          <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-zinc-900/8 dark:bg-white/10 text-zinc-700 dark:text-zinc-300">
-                            {c.author.campus.shortName} ·{" "}
-                            {c.author.campus.countryCode}
-                          </span>
+                  commentsList.map((c) => {
+                    const isCommentOwner = currentUser?.id === c.author.id;
+                    const isEditingComment = editingCommentId === c.id;
+                    const isBusyComment = busyCommentId === c.id;
+                    return (
+                      <div
+                        key={c.id}
+                        className="p-3.5 rounded-2xl bg-zinc-900/[0.04] dark:bg-white/[0.04] border border-zinc-900/8 dark:border-white/10 space-y-1.5"
+                      >
+                        <div className="flex items-center justify-between text-[11px] gap-2">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="font-semibold text-zinc-900 dark:text-zinc-200 truncate">
+                              {c.author.name}
+                            </span>
+                            <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-zinc-900/8 dark:bg-white/10 text-zinc-700 dark:text-zinc-300 shrink-0">
+                              {c.author.campus.shortName} ·{" "}
+                              {c.author.campus.countryCode}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <span className="text-zinc-500">
+                              {formatRelativeTime(c.createdAt)}
+                            </span>
+                            {isCommentOwner && !isEditingComment && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setEditingCommentId(c.id);
+                                    setEditCommentText(c.content);
+                                  }}
+                                  disabled={isBusyComment}
+                                  className="p-1 rounded-md text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white cursor-pointer"
+                                  title="Edit comment"
+                                  aria-label="Edit comment"
+                                >
+                                  <Pencil className="w-3 h-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteComment(c.id)}
+                                  disabled={isBusyComment}
+                                  className="p-1 rounded-md text-zinc-500 hover:text-rose-500 dark:text-zinc-400 dark:hover:text-rose-400 cursor-pointer"
+                                  title="Delete comment"
+                                  aria-label="Delete comment"
+                                >
+                                  {isBusyComment ? (
+                                    <Loader2 className="w-3 h-3 animate-spin" />
+                                  ) : (
+                                    <Trash2 className="w-3 h-3" />
+                                  )}
+                                </button>
+                              </>
+                            )}
+                          </div>
                         </div>
-                        <span className="text-zinc-500">
-                          {formatRelativeTime(c.createdAt)}
-                        </span>
+
+                        {isEditingComment ? (
+                          <div className="space-y-2 pt-1">
+                            <textarea
+                              rows={2}
+                              value={editCommentText}
+                              onChange={(e) =>
+                                setEditCommentText(e.target.value)
+                              }
+                              className="w-full p-2.5 rounded-xl bg-white dark:bg-white/[0.06] border border-[#7E0048]/45 text-xs sm:text-[13px] text-zinc-900 dark:text-zinc-100 focus:outline-none resize-none"
+                            />
+                            <div className="flex justify-end gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingCommentId(null);
+                                  setEditCommentText("");
+                                }}
+                                className="px-2.5 py-1 rounded-lg bg-zinc-900/8 dark:bg-white/10 text-[11px] text-zinc-700 dark:text-zinc-300 cursor-pointer"
+                              >
+                                Cancel
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleSaveCommentEdit(c.id)}
+                                disabled={
+                                  isBusyComment || !editCommentText.trim()
+                                }
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#7E0048] text-[11px] font-semibold text-white cursor-pointer disabled:opacity-50"
+                              >
+                                {isBusyComment ? (
+                                  <Loader2 className="w-3 h-3 animate-spin" />
+                                ) : (
+                                  <Check className="w-3 h-3" />
+                                )}
+                                <span>Save</span>
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <p className="text-xs sm:text-[13px] text-zinc-700 dark:text-zinc-200 leading-relaxed">
+                            {c.content}
+                          </p>
+                        )}
                       </div>
-                      <p className="text-xs sm:text-[13px] text-zinc-700 dark:text-zinc-200 leading-relaxed">
-                        {c.content}
-                      </p>
-                    </div>
-                  ))
+                    );
+                  })
                 )}
               </div>
 

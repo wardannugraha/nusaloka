@@ -37,6 +37,7 @@ model User {
   posts          Post[]
   comments       Comment[]
   likes          PostLike[]
+  globalMessages GlobalMessage[]
   createdAt      DateTime   @default(now())
 }
 
@@ -95,4 +96,14 @@ model PostLike {
   createdAt DateTime @default(now())
 
   @@unique([postId, userId])
+}
+
+model GlobalMessage {
+  id        String   @id @default(cuid())
+  content   String
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
 }

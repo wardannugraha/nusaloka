@@ -23,6 +23,7 @@ interface SeedPostSpec {
 async function main() {
   console.log("Seeding NusaLoka expanded 16-campus dataset...");
 
+  await prisma.globalMessage.deleteMany();
   await prisma.postLike.deleteMany();
   await prisma.comment.deleteMany();
   await prisma.postAiCache.deleteMany();
@@ -1544,6 +1545,48 @@ async function main() {
     }
   });
   await prisma.postLike.createMany({ data: likePairs, skipDuplicates: true });
+
+  const now = Date.now();
+  await prisma.globalMessage.createMany({
+    data: [
+      {
+        authorId: users["amina.isa@nusaloka.edu"].id,
+        content:
+          "Welcome to the Global Student Lounge! Greetings from Universitas Nusa Putra in Sukabumi — anyone else building AI projects this weekend?",
+        createdAt: new Date(now - 1000 * 60 * 42),
+      },
+      {
+        authorId: users["tokyo@nusaloka.edu"].id,
+        content:
+          "Hey Amina! Checking in from Hongo Campus in Tokyo. Just finished our robotics lab sprint and grabbing late-night ramen.",
+        createdAt: new Date(now - 1000 * 60 * 35),
+      },
+      {
+        authorId: users["munich@nusaloka.edu"].id,
+        content:
+          "Morning from Munich! Loving the 3D globe feed — super cool seeing live campus stories from Indonesia to MIT in one place.",
+        createdAt: new Date(now - 1000 * 60 * 28),
+      },
+      {
+        authorId: users["maya@mit.nusaloka.edu"].id,
+        content:
+          "Greetings from Cambridge! If anyone wants to swap notes on distributed systems or hackathon demos, drop a link here.",
+        createdAt: new Date(now - 1000 * 60 * 19),
+      },
+      {
+        authorId: users["jisoo@snu.nusaloka.edu"].id,
+        content:
+          "Hello from Seoul National University! Just posted a cultural note on Korean campus study cafes — feel free to check it out.",
+        createdAt: new Date(now - 1000 * 60 * 12),
+      },
+      {
+        authorId: users["weiming@nus.nusaloka.edu"].id,
+        content:
+          "Hi everyone from NUS Singapore! Always excited to connect with fellow ASEAN and global students here.",
+        createdAt: new Date(now - 1000 * 60 * 5),
+      },
+    ],
+  });
 
   console.log(
     `Seeded ${campusesData.length} campuses, ${usersData.length} users, ${postsSpec.length} posts (with ${

@@ -9,6 +9,7 @@ import CustomCursor from "@/components/CustomCursor";
 import OrbitalIntro from "@/components/OrbitalIntro";
 import FloatingTopBar from "@/components/FloatingTopBar";
 import CampusDirectorySidebar from "@/components/CampusDirectorySidebar";
+import GlobalChatDrawer from "@/components/GlobalChatDrawer";
 import CampusDrawer from "@/components/CampusDrawer";
 import ArticleDetailModal from "@/components/ArticleDetailModal";
 import AuthModal from "@/components/AuthModal";
@@ -48,6 +49,7 @@ export default function NusaLokaApp({
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [leftSidebarOpen, setLeftSidebarOpen] = useState(false);
+  const [globalChatOpen, setGlobalChatOpen] = useState(false);
   const [resetSignal, setResetSignal] = useState(0);
   const [selectedCampusId, setSelectedCampusId] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<PostCategory>("All");
@@ -211,6 +213,28 @@ export default function NusaLokaApp({
     );
   };
 
+  const handleCommentDeleted = (postId: string) => {
+    setPosts((prev) =>
+      prev.map((p) =>
+        p.id === postId
+          ? { ...p, commentsCount: Math.max(0, p.commentsCount - 1) }
+          : p
+      )
+    );
+  };
+
+  const handlePostUpdated = (updatedPost: PostItem) => {
+    setPosts((prev) =>
+      prev.map((p) => (p.id === updatedPost.id ? updatedPost : p))
+    );
+  };
+
+  const handlePostDeleted = (postId: string) => {
+    setPosts((prev) => prev.filter((p) => p.id !== postId));
+    setActivePostId(null);
+    refreshCampuses();
+  };
+
   const handleUpdateCampusBrief = (
     campusId: string,
     brief: CampusBriefData
@@ -291,9 +315,23 @@ export default function NusaLokaApp({
             onSearchChange={handleSearchChange}
             campusCount={campuses.length}
             leftSidebarOpen={leftSidebarOpen}
-            onToggleLeftSidebar={() => setLeftSidebarOpen((prev) => !prev)}
+            onToggleLeftSidebar={() => {
+              setLeftSidebarOpen((prev) => {
+                const next = !prev;
+                if (next) setGlobalChatOpen(false);
+                return next;
+              });
+            }}
             allStoriesActive={drawerOpen && !selectedCampusId}
             onToggleAllStories={handleToggleGlobalFeed}
+            globalChatOpen={globalChatOpen}
+            onToggleGlobalChat={() => {
+              setGlobalChatOpen((prev) => {
+                const next = !prev;
+                if (next) setLeftSidebarOpen(false);
+                return next;
+              });
+            }}
             uiTheme={uiTheme}
             onToggleTheme={toggleTheme}
             currentUser={currentUser}
@@ -307,13 +345,14 @@ export default function NusaLokaApp({
               setSelectedCampusId(null);
               setDrawerOpen(false);
               setLeftSidebarOpen(false);
+              setGlobalChatOpen(false);
               setActivePostId(null);
               setIntroMode(true);
             }}
           />
 
           {/* Subtle single-line hint when globe is wide open */}
-          {!drawerOpen && !leftSidebarOpen && (
+          {!drawerOpen && !leftSidebarOpen && !globalChatOpen && (
             <div className="fixed top-[74px] left-1/2 -translate-x-1/2 z-20 pointer-events-none">
               <div className="px-4 py-1.5 rounded-full ios-glass text-[11px] font-medium text-zinc-700 dark:text-zinc-300 whitespace-nowrap">
                 Drag to spin Earth · Click a campus beacon to read & share
@@ -336,6 +375,20 @@ export default function NusaLokaApp({
                 }}
                 onResetGlobe={handleResetToWideGlobe}
                 onClose={() => setLeftSidebarOpen(false)}
+              />
+            )}
+          </AnimatePresence>
+
+          {/* Collapsible Left Drawer: Global Student Lounge Chat */}
+          <AnimatePresence>
+            {globalChatOpen && (
+              <GlobalChatDrawer
+                currentUser={currentUser}
+                onClose={() => setGlobalChatOpen(false)}
+                onRequireAuth={() => {
+                  setPendingWriteAfterAuth(false);
+                  setShowAuthModal(true);
+                }}
               />
             )}
           </AnimatePresence>
@@ -369,10 +422,14 @@ export default function NusaLokaApp({
         {activePost && (
           <ArticleDetailModal
             post={activePost}
+            currentUser={currentUser}
             onClose={() => setActivePostId(null)}
             onToggleLike={handleToggleLike}
             onInsightSaved={handleInsightSaved}
+            onPostUpdated={handlePostUpdated}
+            onPostDeleted={handlePostDeleted}
             onCommentAdded={handleCommentAdded}
+            onCommentDeleted={handleCommentDeleted}
             onRequireAuth={() => setShowAuthModal(true)}
           />
         )}

@@ -7,6 +7,7 @@ import {
   X,
   Building2,
   Globe,
+  MessageCircle,
 } from "lucide-react";
 import NusaLogo from "@/components/NusaLogo";
 import ThemeToggleSwitch from "@/components/ThemeToggleSwitch";
@@ -21,6 +22,8 @@ interface FloatingTopBarProps {
   onToggleLeftSidebar: () => void;
   allStoriesActive: boolean;
   onToggleAllStories: () => void;
+  globalChatOpen: boolean;
+  onToggleGlobalChat: () => void;
   uiTheme: "dark" | "light";
   onToggleTheme: () => void;
   currentUser: CurrentUser | null;
@@ -38,6 +41,8 @@ export default function FloatingTopBar({
   onToggleLeftSidebar,
   allStoriesActive,
   onToggleAllStories,
+  globalChatOpen,
+  onToggleGlobalChat,
   uiTheme,
   onToggleTheme,
   currentUser,
@@ -84,6 +89,20 @@ export default function FloatingTopBar({
             >
               <Globe className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">All Stories</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onToggleGlobalChat}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                globalChatOpen
+                  ? "bg-[#7E0048] text-white"
+                  : "bg-zinc-900/5 dark:bg-white/[0.06] text-zinc-800 dark:text-zinc-200 border border-zinc-900/10 dark:border-white/12 hover:bg-zinc-900/10 dark:hover:bg-white/[0.12]"
+              }`}
+              title="Open global cross-campus student chat"
+            >
+              <MessageCircle className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Global Chat</span>
             </button>
           </div>
         </div>
